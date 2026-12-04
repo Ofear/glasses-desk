@@ -167,6 +167,7 @@ h2 { font-size: clamp(38px, 5.9vw, 84px); font-weight: 645; letter-spacing: -.07
 .feature-panel { overflow: hidden; border-radius: 11px; background: #000; }
 .feature-panel img { width: 100%; aspect-ratio: 2.18; object-fit: contain; }
 .feature-panel p { background: #171820; padding: 16px 2px 2px; color: #ded9eb; font-size: 15px; line-height: 1.5; }
+.feature-panel .image-credit { margin-top: 0; padding-top: 5px; color: var(--muted); font-size: 11px; }
 
 .demo { color-scheme: light; background: #e9e6f2; color: #171421; padding-block: 95px 80px; }
 .demo .section-lead p { color: #565065; }
