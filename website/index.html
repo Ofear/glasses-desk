@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101116">
-  <meta name="description" content="Move, resize, and curve Android app windows on your RayNeo glasses. Try the Glasses Desk beta.">
-  <title>Glasses Desk — Android windows for RayNeo glasses</title>
+  <meta name="description" content="Move, resize, and curve Android app windows on AR glasses. Try the Glasses Desk beta.">
+  <title>Glasses Desk — Android and AR glasses</title>
   <link rel="icon" href="./assets/mark.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=4">
+  <link rel="stylesheet" href="./style.css?v=5">
   <script src="./site.js" defer></script>
 </head>
 <body id="top">
@@ -24,7 +24,7 @@
 
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-heading">
-      <p class="eyebrow"><span class="dot"></span> Android beta for RayNeo glasses</p>
+      <p class="eyebrow"><span class="dot"></span> Android and AR glasses</p>
       <h1 id="hero-heading">Give your apps<br><em>more room.</em></h1>
       <p class="hero-copy">Open Android apps in their own windows. Move them, change their size, and curve them around your view.</p>
       <div class="actions">
@@ -35,31 +35,28 @@
       <figure class="scene" aria-labelledby="scene-caption">
         <div class="scene-shade"></div>
         <div class="workspace-image">
-          <img src="./assets/webb-workspace.webp" width="1560" height="720" alt="The Cosmic Cliffs in Google Photos beside the Webb First Images page in Chrome">
+          <img src="./assets/webb-curved-preview.webp" width="1800" height="747" alt="Curved preview of Google Photos and Chrome showing Webb images">
         </div>
-        <figcaption id="scene-caption">Chrome and Google Photos in Glasses Desk</figcaption>
+        <figcaption id="scene-caption">Curved preview with real Android app pictures</figcaption>
       </figure>
       <p class="image-credit"><a href="https://esawebb.org/images/weic2205a/">Cosmic Cliffs</a> · NASA, ESA, CSA, and STScI. <a href="https://esawebb.org/images/ann2203a/">Webb illustration</a> · ESA/ATG medialab. <a href="https://esawebb.org/images/ann2208a/">Webb sound illustration</a> · NASA, ESA, CSA, Joseph Olmsted (STScI). <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-      <div class="hero-foot">
-        <p><span class="dot"></span> v0.25 beta</p>
-        <p>Galaxy S23 Ultra <span class="slash">/</span> RayNeo GT Max <span class="slash">/</span> USB-C</p>
-      </div>
+      <p class="hero-foot"><span class="dot"></span> v0.25 beta</p>
     </section>
 
     <section class="look wrap" aria-labelledby="look-heading">
       <div class="section-lead">
         <h2 id="look-heading">Make it fit your view.</h2>
-        <p>Pick a feature to see it in the app.</p>
+        <p>Pick a feature to see a preview.</p>
       </div>
       <div class="feature">
         <div class="feature-tabs" role="tablist" aria-label="Glasses Desk features">
-          <button id="tab-curve" type="button" role="tab" aria-selected="true" aria-controls="panel-curve">Side by side</button>
+          <button id="tab-curve" type="button" role="tab" aria-selected="true" aria-controls="panel-curve">Curved windows</button>
           <button id="tab-resize" type="button" role="tab" aria-selected="false" aria-controls="panel-resize" tabindex="-1">Live resize</button>
           <button id="tab-battery" type="button" role="tab" aria-selected="false" aria-controls="panel-battery" tabindex="-1">Phone battery</button>
         </div>
         <div id="panel-curve" class="feature-panel" role="tabpanel" aria-labelledby="tab-curve" tabindex="0">
-          <img src="./assets/webb-workspace.webp" width="1560" height="720" alt="Google Photos and the ESA Webb website open side by side" loading="lazy">
-          <p>Keep a photo open while you read a web page.</p>
+          <img src="./assets/webb-curved-preview.webp" width="1800" height="747" alt="Google Photos and Chrome curve toward the viewer at the outer edges" loading="lazy">
+          <p>Preview of two curved windows, made from Android app pictures.</p>
           <p class="image-credit"><a href="https://esawebb.org/images/weic2205a/">Cosmic Cliffs</a> · NASA, ESA, CSA, and STScI. <a href="https://esawebb.org/images/ann2203a/">Webb illustration</a> · ESA/ATG medialab. <a href="https://esawebb.org/images/ann2208a/">Webb sound illustration</a> · NASA, ESA, CSA, Joseph Olmsted (STScI). <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
         </div>
         <div id="panel-resize" class="feature-panel" role="tabpanel" aria-labelledby="tab-resize" tabindex="0" hidden>
@@ -90,10 +87,10 @@
     <section id="setup" class="setup wrap" aria-labelledby="setup-heading">
       <div>
         <h2 id="setup-heading">Ready to try it?</h2>
-        <p class="setup-intro">Use a Galaxy S23 Ultra and RayNeo GT Max for this Android beta.</p>
+        <p class="setup-intro">Check which devices this beta supports in the setup guide.</p>
         <ol class="steps">
           <li><strong>Install the APK.</strong> Download the Android app file below and open it on your phone.</li>
-          <li><strong>Connect the glasses.</strong> Use a cable. Turn DeX off and use screen mirroring.</li>
+          <li><strong>Connect the glasses.</strong> Use a cable and turn on screen mirroring. Turn off desktop mode if it opens.</li>
           <li><strong>Open Glasses Desk.</strong> Follow <b>Finish setup</b>, then tap <b>Open glasses home</b>.</li>
         </ol>
         <a class="guide" href="https://github.com/Ofear/glasses-desk#first-use">Read the full setup guide <span aria-hidden="true">↗</span></a>

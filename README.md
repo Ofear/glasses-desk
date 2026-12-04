@@ -1,16 +1,16 @@
 # Glasses Desk
 
-Move, resize, and curve Android app windows on your RayNeo glasses.
+Move, resize, and curve Android app windows on AR glasses.
 
 **[Download the Android beta](https://github.com/Ofear/glasses-desk/releases/latest)** · [Setup](#first-use) · [Download the 58-second demo](https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1)
 
 ## See Glasses Desk in use
 
-![Google Photos shows the Cosmic Cliffs beside Webb’s First Images in Chrome](website/assets/webb-workspace.webp)
+![Curved preview with Google Photos and Webb’s First Images in Chrome](website/assets/webb-curved-preview.webp)
+
+Curved preview made from real Android app pictures.
 
 [Cosmic Cliffs](https://esawebb.org/images/weic2205a/) · NASA, ESA, CSA, and STScI. [Webb illustration](https://esawebb.org/images/ann2203a/) · ESA/ATG medialab. [Webb sound illustration](https://esawebb.org/images/ann2208a/) · NASA, ESA, CSA, Joseph Olmsted (STScI). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
-Use a Galaxy S23 Ultra and a RayNeo GT Max. Connect the glasses by cable. Turn DeX off, use screen mirroring, and keep the phone awake.
 
 <details>
 <summary>Phone screen and moving preview</summary>
@@ -24,6 +24,8 @@ The pictures and video come from Android test runs.
 </details>
 
 ## First use
+
+Use a Galaxy S23 Ultra and a RayNeo GT Max. Connect the glasses by cable. Turn DeX off, use screen mirroring, and keep the phone awake.
 
 Used Small Screen before? Install Glasses Desk over it to keep your settings.
 
