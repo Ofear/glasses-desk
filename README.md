@@ -2,7 +2,7 @@
 
 Move, resize, and curve Android app windows on AR glasses.
 
-**[Download the Android beta](https://github.com/Ofear/glasses-desk/releases/latest)** · [Setup](#first-use) · [Download the 58-second demo](https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1)
+**[Visit the website](https://headless-zoitgtfqeci-ofirh6-1406.wix-site-host.com/)** · **[Download the Android beta](https://github.com/Ofear/glasses-desk/releases/latest)** · [Setup](#first-use) · [Download the 58-second demo](https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1)
 
 ## See Glasses Desk in use
 
