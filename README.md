@@ -1,25 +1,27 @@
-# Glasses Desk 0.25
+# Glasses Desk
 
-[Download the Android APK](https://github.com/Ofear/glasses-desk/releases/latest) from GitHub Releases.
+Move, resize, and curve Android app windows on your RayNeo glasses.
 
-Formerly called Small Screen. If you already have it, install the new APK over it to keep your settings.
+**[Download the Android beta](https://github.com/Ofear/glasses-desk/releases/latest)** · [Setup](#first-use) · [Download the 58-second demo](https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1)
 
-Use this app on the Galaxy S23 Ultra with the RayNeo GT Max connected by cable. Turn DeX off. Use normal screen mirroring. Keep the phone awake.
+![Clock and Chrome open side by side as curved windows](docs/media/curved-windows.webp)
 
-**Building for iPhone?** See the [iOS start guide](ios/README.md).
+Use a Galaxy S23 Ultra and a RayNeo GT Max. Connect the glasses by cable. Turn DeX off, use screen mirroring, and keep the phone awake.
 
-## See Glasses Desk in use
+<details>
+<summary>Phone screen and moving preview</summary>
 
 <img src="docs/media/glasses-desk-home.webp" width="200" alt="Glasses Desk home and picture size controls">
-<img src="docs/media/curved-windows.webp" width="540" alt="Clock and Chrome side by side on curved windows">
 
-**[Download the full Android demo](https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1)** (58 seconds)
+![Chrome curves beside Clock in an Android test](docs/media/curved-windows-preview.gif)
 
-[![Video preview showing the Chrome window curve beside Clock](docs/media/curved-windows-preview.gif)](https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1)
+The pictures and video come from Android test runs.
 
-See the app picker, window controls, Chrome resizing, video playback during a resize, curved windows, and the battery badge. The clips come from Android test builds.
+</details>
 
 ## First use
+
+Used Small Screen before? Install Glasses Desk over it to keep your settings.
 
 Open Glasses Desk. **Finish setup** shows one button for each step that is still open. The buttons update when you return from Android Settings. **Turn on window controls** opens Accessibility. Choose **Glasses Desk dark mode** there. Pairing notifications are optional and appear only before pairing. On a paired phone, **Open glasses home** reuses the saved pair. If Wireless debugging is off, the app offers a way to reconnect with the connection port. You can still manage the saved pair from **Phone paired**.
 
@@ -84,6 +86,8 @@ Open glasses home with the glasses connected. Your chosen shortcut makes the pho
 Glasses Desk includes the phone blackout from [Glasses Mode 0.4](https://github.com/yumlevi/glasses-mode/tree/v0.4). Its black layer attaches to the phone display. The existing phone pairing sets the layer’s mirror flag. The license ships with the app.
 
 ## Build and tests
+
+**Building for iPhone?** See the [iOS start guide](ios/README.md).
 
 Run ./build.sh with Java 17, Android SDK 35 and build-tools 35.0.0. The script downloads dependencies listed in app/dependencies.lock and checks their hashes. It signs out/SmallScreen.apk using an Android debug keystore. ANDROID_HOME and ANDROID_DEBUG_KEYSTORE can override the paths. License files ship inside the APK.
 

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <meta name="description" content="Move, resize, and curve Android app windows on your RayNeo glasses. Try the Glasses Desk beta.">
+  <title>Glasses Desk — Android windows for RayNeo glasses</title>
+  <link rel="icon" href="./assets/mark.png" type="image/png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top wrap">
+    <a class="brand" href="#top"><span class="mark" aria-hidden="true"></span>Glasses Desk</a>
+    <nav aria-label="Main">
+      <a href="#demo">Demo</a>
+      <a href="#setup">Setup</a>
+      <a class="nav-github" href="https://github.com/Ofear/glasses-desk">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+    <a class="button header-button" href="#download">Get the beta <span aria-hidden="true">↘</span></a>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-heading">
+      <p class="eyebrow"><span class="dot"></span> Android beta for RayNeo glasses</p>
+      <h1 id="hero-heading">Give your apps<br><em>more room.</em></h1>
+      <p class="hero-copy">Open Android apps in their own windows. Move them, change their size, and curve them around your view.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-0.25.apk">Download APK <span aria-hidden="true">↓</span></a>
+        <a class="button secondary" href="#demo"><span class="play" aria-hidden="true"></span> Watch the demo</a>
+      </div>
+
+      <figure class="scene" aria-labelledby="scene-caption">
+        <div class="scene-shade"></div>
+        <div class="workspace-image">
+          <img src="./assets/curved-windows.webp" width="1100" height="619" alt="Clock and Chrome open side by side as curved windows in Glasses Desk">
+        </div>
+        <figcaption id="scene-caption">Android app capture in an illustrated room</figcaption>
+      </figure>
+      <div class="hero-foot">
+        <p><span class="dot"></span> v0.25 beta</p>
+        <p>Galaxy S23 Ultra <span class="slash">/</span> RayNeo GT Max <span class="slash">/</span> USB-C</p>
+      </div>
+    </section>
+
+    <section class="look wrap" aria-labelledby="look-heading">
+      <div class="section-lead">
+        <h2 id="look-heading">Make it fit your view.</h2>
+        <p>Pick a feature to see it in the app.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-tabs" role="tablist" aria-label="Glasses Desk features">
+          <button id="tab-curve" type="button" role="tab" aria-selected="true" aria-controls="panel-curve">Curved windows</button>
+          <button id="tab-resize" type="button" role="tab" aria-selected="false" aria-controls="panel-resize" tabindex="-1">Live resize</button>
+          <button id="tab-battery" type="button" role="tab" aria-selected="false" aria-controls="panel-battery" tabindex="-1">Phone battery</button>
+        </div>
+        <div id="panel-curve" class="feature-panel" role="tabpanel" aria-labelledby="tab-curve" tabindex="0">
+          <img src="./assets/curved-windows.webp" width="1100" height="619" alt="Curved Clock and Chrome app windows with their inner edges lined up" loading="lazy">
+          <p>Curve windows that support it. Open a second app beside the first.</p>
+        </div>
+        <div id="panel-resize" class="feature-panel" role="tabpanel" aria-labelledby="tab-resize" tabindex="0" hidden>
+          <img src="./assets/resize.webp" width="1560" height="720" alt="Chrome with a purple resize border and a test page inside the window" loading="lazy">
+          <p>Drag an edge to change the window size. Use Text to change the size of buttons and words.</p>
+        </div>
+        <div id="panel-battery" class="feature-panel" role="tabpanel" aria-labelledby="tab-battery" tabindex="0" hidden>
+          <img src="./assets/battery.webp" width="1440" height="810" alt="Glasses Desk battery demo with a close-up of the colored percent at the top right" loading="lazy">
+          <p>Show your phone battery in the top right. Set how clear it looks.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo" class="demo" aria-labelledby="demo-heading">
+      <div class="wrap">
+        <div class="section-lead">
+          <h2 id="demo-heading">See it move.</h2>
+          <p>58 seconds of real Android test runs.</p>
+        </div>
+        <video controls playsinline preload="none" poster="./assets/curved-windows.webp" aria-label="Glasses Desk Android demo">
+          <source src="./assets/demo.mp4" type="video/mp4">
+        </video>
+        <p class="demo-link"><a href="https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1">Download the video <span aria-hidden="true">↓</span></a></p>
+      </div>
+    </section>
+
+    <section id="setup" class="setup wrap" aria-labelledby="setup-heading">
+      <div>
+        <h2 id="setup-heading">Ready to try it?</h2>
+        <p class="setup-intro">Use a Galaxy S23 Ultra and RayNeo GT Max for this Android beta.</p>
+        <ol class="steps">
+          <li><strong>Install the APK.</strong> Download the Android app file below and open it on your phone.</li>
+          <li><strong>Connect the glasses.</strong> Use a cable. Turn DeX off and use screen mirroring.</li>
+          <li><strong>Open Glasses Desk.</strong> Follow <b>Finish setup</b>, then tap <b>Open glasses home</b>.</li>
+        </ol>
+        <a class="guide" href="https://github.com/Ofear/glasses-desk#first-use">Read the full setup guide <span aria-hidden="true">↗</span></a>
+      </div>
+      <figure class="phone">
+        <img src="./assets/phone.webp" width="540" height="1170" alt="Glasses Desk on Android with the picture size slider and the Open glasses home button" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="download" class="get wrap" aria-labelledby="get-heading">
+      <div>
+        <p class="eyebrow"><span class="dot"></span> Android beta · v0.25</p>
+        <h2 id="get-heading">Get Glasses Desk.</h2>
+        <p>Android lets each app set its own limits. Protected video stays flat.</p>
+      </div>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-0.25.apk">Download APK <span aria-hidden="true">↓</span></a>
+        <a class="button secondary" href="https://github.com/Ofear/glasses-desk">View on GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <a class="brand" href="#top"><span class="mark" aria-hidden="true"></span>Glasses Desk</a>
+    <div>
+      <a href="https://github.com/Ofear/glasses-desk/releases">Releases</a>
+      <a href="https://github.com/Ofear/glasses-desk/issues">Report a problem</a>
+    </div>
+  </footer>
+</body>
+</html>
