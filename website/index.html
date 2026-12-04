@@ -7,7 +7,7 @@
   <meta name="description" content="Move, resize, and curve Android app windows on your RayNeo glasses. Try the Glasses Desk beta.">
   <title>Glasses Desk — Android windows for RayNeo glasses</title>
   <link rel="icon" href="./assets/mark.png" type="image/png">
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=3">
   <script src="./site.js" defer></script>
 </head>
 <body id="top">
@@ -35,10 +35,11 @@
       <figure class="scene" aria-labelledby="scene-caption">
         <div class="scene-shade"></div>
         <div class="workspace-image">
-          <img src="./assets/curved-windows.webp" width="1100" height="619" alt="Clock and Chrome open side by side as curved windows in Glasses Desk">
+          <img src="./assets/webb-workspace.webp" width="1560" height="720" alt="The Cosmic Cliffs in Google Photos beside the Webb First Images page in Chrome">
         </div>
-        <figcaption id="scene-caption">Android app capture in an illustrated room</figcaption>
+        <figcaption id="scene-caption">Chrome and Google Photos in Glasses Desk</figcaption>
       </figure>
+      <p class="image-credit"><a href="https://esawebb.org/images/weic2205a/">Cosmic Cliffs</a> · NASA, ESA, CSA, and STScI. <a href="https://esawebb.org/images/ann2203a/">Webb illustration</a> · ESA/ATG medialab. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
       <div class="hero-foot">
         <p><span class="dot"></span> v0.25 beta</p>
         <p>Galaxy S23 Ultra <span class="slash">/</span> RayNeo GT Max <span class="slash">/</span> USB-C</p>
@@ -52,16 +53,16 @@
       </div>
       <div class="feature">
         <div class="feature-tabs" role="tablist" aria-label="Glasses Desk features">
-          <button id="tab-curve" type="button" role="tab" aria-selected="true" aria-controls="panel-curve">Curved windows</button>
+          <button id="tab-curve" type="button" role="tab" aria-selected="true" aria-controls="panel-curve">Side by side</button>
           <button id="tab-resize" type="button" role="tab" aria-selected="false" aria-controls="panel-resize" tabindex="-1">Live resize</button>
           <button id="tab-battery" type="button" role="tab" aria-selected="false" aria-controls="panel-battery" tabindex="-1">Phone battery</button>
         </div>
         <div id="panel-curve" class="feature-panel" role="tabpanel" aria-labelledby="tab-curve" tabindex="0">
-          <img src="./assets/curved-windows.webp" width="1100" height="619" alt="Curved Clock and Chrome app windows with their inner edges lined up" loading="lazy">
-          <p>Curve windows that support it. Open a second app beside the first.</p>
+          <img src="./assets/webb-workspace.webp" width="1560" height="720" alt="Google Photos and the ESA Webb website open side by side" loading="lazy">
+          <p>Keep a photo open while you read a web page.</p>
         </div>
         <div id="panel-resize" class="feature-panel" role="tabpanel" aria-labelledby="tab-resize" tabindex="0" hidden>
-          <img src="./assets/resize.webp" width="1560" height="720" alt="Chrome with a purple resize border and a test page inside the window" loading="lazy">
+          <img src="./assets/resize.webp" width="1560" height="720" alt="Google Photos with purple resize handles over the open Webb page in Chrome" loading="lazy">
           <p>Drag an edge to change the window size. Use Text to change the size of buttons and words.</p>
         </div>
         <div id="panel-battery" class="feature-panel" role="tabpanel" aria-labelledby="tab-battery" tabindex="0" hidden>
@@ -77,7 +78,7 @@
           <h2 id="demo-heading">See it move.</h2>
           <p>58 seconds of real Android test runs.</p>
         </div>
-        <video controls playsinline preload="none" poster="./assets/curved-windows.webp" aria-label="Glasses Desk Android demo">
+        <video controls playsinline preload="none" poster="./assets/demo-poster.webp" aria-label="Glasses Desk Android demo">
           <source src="./assets/demo.mp4" type="video/mp4">
         </video>
         <p class="demo-link"><a href="https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1">Download the video <span aria-hidden="true">↓</span></a></p>
@@ -116,6 +117,7 @@
   <footer class="wrap foot">
     <a class="brand" href="#top"><span class="mark" aria-hidden="true"></span>Glasses Desk</a>
     <div>
+      <a href="https://github.com/Ofear/glasses-desk">GitHub</a>
       <a href="https://github.com/Ofear/glasses-desk/releases">Releases</a>
       <a href="https://github.com/Ofear/glasses-desk/issues">Report a problem</a>
     </div>

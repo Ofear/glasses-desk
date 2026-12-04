@@ -6,7 +6,9 @@ Move, resize, and curve Android app windows on your RayNeo glasses.
 
 ## See Glasses Desk in use
 
-![Clock and Chrome open side by side as curved windows](docs/media/curved-windows.webp)
+![Google Photos shows the Cosmic Cliffs beside Webb’s First Images in Chrome](website/assets/webb-workspace.webp)
+
+[Cosmic Cliffs](https://esawebb.org/images/weic2205a/) · NASA, ESA, CSA, and STScI. [Webb illustration](https://esawebb.org/images/ann2203a/) · ESA/ATG medialab. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Use a Galaxy S23 Ultra and a RayNeo GT Max. Connect the glasses by cable. Turn DeX off, use screen mirroring, and keep the phone awake.
 

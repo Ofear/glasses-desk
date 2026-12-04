@@ -110,14 +110,17 @@ h1 em { color: var(--accent); font-style: normal; }
   position: absolute;
   top: 48%;
   left: 50%;
-  width: 72%;
+  width: 82%;
   transform: translate(-50%, -50%);
   filter: drop-shadow(0 24px 30px #05030e93);
 }
 .workspace-image img {
   width: 100%;
-  clip-path: polygon(0 12.2%, 10% 14%, 25% 15.7%, 40% 16.7%, 50% 16.9%, 60% 16.7%, 75% 15.7%, 90% 14%, 100% 12.2%, 100% 87.7%, 90% 85.9%, 75% 84.1%, 60% 83%, 50% 83%, 40% 83%, 25% 84.1%, 10% 85.9%, 0 87.7%);
+  border: 1px solid #746988;
+  border-radius: 10px;
 }
+.image-credit { margin-top: 10px; text-align: left; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.image-credit a { text-underline-offset: 2px; }
 .scene figcaption {
   position: absolute;
   bottom: 14px;
