@@ -6,6 +6,8 @@ Formerly called Small Screen. If you already have it, install the new APK over i
 
 Use this app on the Galaxy S23 Ultra with the RayNeo GT Max connected by cable. Turn DeX off. Use normal screen mirroring. Keep the phone awake.
 
+**Building for iPhone?** See the [iOS start guide](ios/README.md).
+
 ## First use
 
 Open Glasses Desk. **Finish setup** shows one button for each step that is still open. The buttons update when you return from Android Settings. **Turn on window controls** opens Accessibility. Choose **Glasses Desk dark mode** there. Pairing notifications are optional and appear only before pairing. On a paired phone, **Open glasses home** reuses the saved pair. If Wireless debugging is off, the app offers a way to reconnect with the connection port. You can still manage the saved pair from **Phone paired**.
