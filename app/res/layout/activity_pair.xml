@@ -22,7 +22,7 @@
                     android:text="Pair with a code" android:accessibilityHeading="true"/>
                 <TextView style="@style/HomeText" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="9dp" android:textSize="15sp" android:textColor="@color/home_muted"
-                    android:text="Open Wireless debugging and tap Pair device with pairing code. Enter the six digits in the Small Screen notification."/>
+                    android:text="Open Wireless debugging and tap Pair device with pairing code. Enter the six digits in the Glasses Desk notification."/>
             </LinearLayout>
             <LinearLayout android:id="@+id/manual_card" style="@style/PairCard"/>
             <LinearLayout android:id="@+id/pair_footer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>

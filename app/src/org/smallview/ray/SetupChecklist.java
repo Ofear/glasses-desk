@@ -38,7 +38,7 @@ final class SetupChecklist {
         notifications = action("Allow pairing notifications (optional)", this::allowNotifications);
         controls = action("Turn on window controls", () -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         controlsHint = new TextView(home, null, 0, R.style.HomeDetail);
-        controlsHint.setText("In Accessibility, choose Small Screen dark mode.");
+        controlsHint.setText("In Accessibility, choose Glasses Desk dark mode.");
         controlsHint.setPadding(0, dp(5), 0, 0);
         card.addView(controlsHint);
     }
@@ -102,7 +102,7 @@ final class SetupChecklist {
 
     private void developerSettings() {
         new AlertDialog.Builder(home).setTitle("Turn on developer options")
-                .setMessage("On your Galaxy, open Software information. Tap Build number seven times. Then return to Small Screen.")
+                .setMessage("On your Galaxy, open Software information. Tap Build number seven times. Then return to Glasses Desk.")
                 .setPositiveButton("About phone", (d,w) -> open(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)))
                 .setNegativeButton("Cancel", null).show();
     }

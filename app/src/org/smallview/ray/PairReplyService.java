@@ -80,7 +80,7 @@ public final class PairReplyService extends Service {
                 return;
             }
             Session.prefs(this).edit().putInt("wirelessPort", port).apply();
-            finish("Phone connected", "Tap here to return to Small Screen.");
+            finish("Phone connected", "Tap here to return to Glasses Desk.");
         });
         search.start();
     }

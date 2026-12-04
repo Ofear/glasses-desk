@@ -219,7 +219,7 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
         port.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
                 .setTitle("Reconnect this phone")
-                .setMessage("Turn on Wireless debugging. Enter the port from that page. If Android forgot Small Screen, use Manage pairing on the home page.")
+                .setMessage("Turn on Wireless debugging. Enter the port from that page. If Android forgot Glasses Desk, use Manage pairing on the home page.")
                 .setView(port).setPositiveButton("Connect", null)
                 .setNeutralButton("Wireless settings", null)
                 .setNegativeButton("Cancel", null).show();

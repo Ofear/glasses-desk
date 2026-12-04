@@ -14,11 +14,14 @@ import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.security.cert.Certificate;
+import java.security.cert.X509Certificate;
 import java.util.Date;
 import javax.security.auth.x500.X500Principal;
 
 final class PairIdentity {
     private static final String ENTRY = "small-screen";
+    private static final String DEVICE_NAME = "GlassesDesk";
+    private static final X500Principal DEVICE_SUBJECT = new X500Principal("CN=" + DEVICE_NAME);
     private static final char[] EMPTY_PASSWORD = {};
     final PrivateKey privateKey;
     final Certificate certificate;
@@ -26,6 +29,14 @@ final class PairIdentity {
     private PairIdentity(PrivateKey key, Certificate cert) {
         privateKey = key;
         certificate = cert;
+    }
+
+    String deviceName() {
+        // Android uses the key and name together. Keep the old name for old keys.
+        if (certificate instanceof X509Certificate
+                && DEVICE_SUBJECT.equals(((X509Certificate) certificate).getSubjectX500Principal()))
+            return DEVICE_NAME;
+        return "Small Screen";
     }
 
     private static AtomicFile file(Context context) {
@@ -51,10 +62,9 @@ final class PairIdentity {
         KeyPairGenerator rsa = KeyPairGenerator.getInstance("RSA");
         rsa.initialize(2048);
         KeyPair pair = rsa.generateKeyPair();
-        X500Principal name = new X500Principal("CN=Small Screen");
         X509V3CertificateGenerator cert = new X509V3CertificateGenerator();
-        cert.setSubjectDN(name);
-        cert.setIssuerDN(name);
+        cert.setSubjectDN(DEVICE_SUBJECT);
+        cert.setIssuerDN(DEVICE_SUBJECT);
         cert.setSerialNumber(new BigInteger(127, new SecureRandom()).add(BigInteger.ONE));
         long now = System.currentTimeMillis();
         cert.setNotBefore(new Date(now - 86400000L));

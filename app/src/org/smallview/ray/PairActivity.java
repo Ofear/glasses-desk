@@ -94,7 +94,7 @@ public final class PairActivity extends Activity {
         showManual.setStateDescription(manual.getVisibility() == View.VISIBLE ? "Expanded" : "Collapsed");
         manualCard.addView(manual);
         title(manual, "1. Pair once", 18);
-        text(manual, "Use split screen to keep Settings and Small Screen open together. In Settings, open Developer options. Turn on Wireless debugging. Tap Pair device with pairing code.", 15);
+        text(manual, "Use split screen to keep Settings and Glasses Desk open together. In Settings, open Developer options. Turn on Wireless debugging. Tap Pair device with pairing code.", 15);
         text(manual, "The port is the last number after the colon in the address.", 15);
         pairingPort = numberField(manual, "Pairing port", 5, false);
         pairingCode = numberField(manual, "6-digit pairing code", 6, true);
@@ -107,7 +107,7 @@ public final class PairActivity extends Activity {
         if (port != 0) connectionPort.setText(Integer.toString(port));
         connectButton = button(manual, "Connect", this::connectPhone);
         LinearLayout footer = findViewById(R.id.pair_footer);
-        text(footer, "To remove access on Android, open Wireless debugging. Under Paired devices, tap Small Screen and choose Forget.", 15);
+        text(footer, "To remove access on Android, open Wireless debugging. Under Paired devices, tap GlassesDesk, then choose Forget. Older pairs can appear as Small or Small Screen.", 15);
         forgetButton = button(footer, "Forget pairing in this app", this::forgetPhone);
         wasConnected = Bridge.connected();
         if (wasConnected) {
@@ -160,7 +160,7 @@ public final class PairActivity extends Activity {
     private void showNotification() {
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (!manager.areNotificationsEnabled()) {
-            status.setText("Allow notifications for Small Screen. Then tap Pair from notification again.");
+            status.setText("Allow notifications for Glasses Desk. Then tap Pair from notification again.");
             openNotificationSettings();
             return;
         }

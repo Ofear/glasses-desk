@@ -1,14 +1,16 @@
-# Small Screen 0.24
+# Glasses Desk 0.25
 
-[Download the Android APK](../../releases/latest) from GitHub Releases.
+[Download the Android APK](https://github.com/Ofear/glasses-desk/releases/latest) from GitHub Releases.
+
+Formerly called Small Screen. If you already have it, install the new APK over it to keep your settings.
 
 Use this app on the Galaxy S23 Ultra with the RayNeo GT Max connected by cable. Turn DeX off. Use normal screen mirroring. Keep the phone awake.
 
 ## First use
 
-Open Small Screen. **Finish setup** shows one button for each step that is still open. The buttons update when you return from Android Settings. **Turn on window controls** opens Accessibility. Choose **Small Screen dark mode** there. Pairing notifications are optional and appear only before pairing. On a paired phone, **Open glasses home** reuses the saved pair. If Wireless debugging is off, the app offers a way to reconnect with the connection port. You can still manage the saved pair from **Phone paired**.
+Open Glasses Desk. **Finish setup** shows one button for each step that is still open. The buttons update when you return from Android Settings. **Turn on window controls** opens Accessibility. Choose **Glasses Desk dark mode** there. Pairing notifications are optional and appear only before pairing. On a paired phone, **Open glasses home** reuses the saved pair. If Wireless debugging is off, the app offers a way to reconnect with the connection port. You can still manage the saved pair from **Phone paired**.
 
-1. Connect the phone to Wi-Fi. Open Small Screen and tap **Pair this phone**, then **Pair from notification**. Allow notifications.
+1. Connect the phone to Wi-Fi. Open Glasses Desk and tap **Pair this phone**, then **Pair from notification**. Allow notifications.
 2. In Android Developer options, turn on **Wireless debugging**. Tap **Pair device with pairing code**. Leave the code on screen.
 3. Pull down the notification. Tap **Enter code** and send the six digits. Wait for **Phone connected**. Tap the notification and then **Done**.
 
@@ -18,15 +20,15 @@ Tap **Open glasses home**. The icons appear inside the chosen picture size. A la
 
 Swipe the icons left or right to change page. The left menu has All apps, Recent apps, Size and ×. Tap × to leave glasses home. A saved pairing shows on the home and pairing pages. You can still choose to pair again.
 
-**Recent apps** shows up to six apps that opened at the chosen size. The list stays on this phone. Netflix appears if its phone app is installed and enabled in this profile. Some apps limit their window size. Small Screen checks the selected app's own Android window.
+**Recent apps** shows up to six apps that opened at the chosen size. The list stays on this phone. Netflix appears if its phone app is installed and enabled in this profile. Some apps limit their window size. Glasses Desk checks the selected app's own Android window.
 
 ## Show the phone battery
 
-On the Small Screen home page, tap **Phone battery**. Turn on **Show phone battery** and set **Opacity** to choose how clear it looks. Tap **Done**. A small percent appears in the top right in glasses home and while you use apps. It is red up to 15%, orange up to 30%, yellow up to 50% and green above 50%. The choice is off at first.
+On the Glasses Desk home page, tap **Phone battery**. Turn on **Show phone battery** and set **Opacity** to choose how clear it looks. Tap **Done**. A small percent appears in the top right in glasses home and while you use apps. It is red up to 15%, orange up to 30%, yellow up to 50% and green above 50%. The choice is off at first.
 
 ## Curve a window
 
-Connect the glasses and turn DeX off. On Android 13 or later, tap a window, then **Move / resize**. Tap one of the three screen icons at the bottom. From left to right they are **Curve right**, **Flat** and **Curve left**. Purple shows the saved choice. Hold an icon to read its name. The two split-screen icons at the top place the window on the left or right half. Each app saves its own choice. Android asks to share the phone screen when a new curve session starts. The window controls hide while you answer. On the phone, choose **Entire screen** and tap **Start**. The picture goes straight to the connected glasses. Small Screen does not record or upload it.
+Connect the glasses and turn DeX off. On Android 13 or later, tap a window, then **Move / resize**. Tap one of the three screen icons at the bottom. From left to right they are **Curve right**, **Flat** and **Curve left**. Purple shows the saved choice. Hold an icon to read its name. The two split-screen icons at the top place the window on the left or right half. Each app saves its own choice. Android asks to share the phone screen when a new curve session starts. The window controls hide while you answer. On the phone, choose **Entire screen** and tap **Start**. The picture goes straight to the connected glasses. Glasses Desk does not record or upload it.
 
 Android can block screenshots while a protected movie plays. A normal Chrome tab can use the Android screenshot buttons.
 
@@ -54,19 +56,19 @@ New apps open in the center. Tap an app to show its bar as soon as you touch it.
 - Pull a side to change width. Pull the top or bottom to change height. Pull a corner to change both.
 - Tap **Left half** or **Right half** to fit the window on one side. Tap **Done** to use the app again. Tap **Add app** to open a second app. Apps you moved open in their saved place.
 - The top icons are Move / resize, Add app, Hide, Close and Back. Hold an icon to see its name. Back goes to the app you touched.
-- The window resizes while you drag. When Android reports video playback, Small Screen leaves time between size changes for the player to draw.
-- In **Move / resize**, use the **Text** slider to change just this app. Small Screen keeps your choice.
-- In Chrome on Android 13 or later, **Text 100%** keeps the page and address bar in proportion to the window. Halving both sides keeps the layout and halves the buttons. A tall, narrow shape can still show the site's phone layout. **Text 150%** makes the page and address bar bigger inside the same frame. The site's own Chrome zoom setting still applies. Small Screen saves one Text size for the browser window. If Chrome plays audio or video, Android can return it to normal size. **Normal view** also returns Chrome to normal size and sets the window flat.
+- The window resizes while you drag. When Android reports video playback, Glasses Desk leaves time between size changes for the player to draw.
+- In **Move / resize**, use the **Text** slider to change just this app. Glasses Desk keeps your choice.
+- In Chrome on Android 13 or later, **Text 100%** keeps the page and address bar in proportion to the window. Halving both sides keeps the layout and halves the buttons. A tall, narrow shape can still show the site's phone layout. **Text 150%** makes the page and address bar bigger inside the same frame. The site's own Chrome zoom setting still applies. Glasses Desk saves one Text size for the browser window. If Chrome plays audio or video, Android can return it to normal size. **Normal view** also returns Chrome to normal size and sets the window flat.
 - The purple border follows the app edges Android reports. Moving a window saves its place and size. Choose **Reset position** to use the current centered picture size again.
 - **Hide** puts the window in **Hidden windows** in the app list. Tap its name there to bring it back to its last place and size. This list lasts for the current viewing session. **Close** closes the app window.
 
 ## Make the phone screen dark
 
-Use **Turn on window controls** on first setup, or **Window controls & dark mode → Change settings** later. In Android Accessibility, select **Small Screen dark mode** and turn on its shortcut. Choose the shortcut you want on your phone, such as the floating accessibility button. If the button is shared, pick Small Screen dark mode from Android's list.
+Use **Turn on window controls** on first setup, or **Window controls & dark mode → Change settings** later. In Android Accessibility, select **Glasses Desk dark mode** and turn on its shortcut. Choose the shortcut you want on your phone, such as the floating accessibility button. If the button is shared, pick Glasses Desk dark mode from Android's list.
 
 Open glasses home with the glasses connected. Your chosen shortcut makes the phone black while it stays awake. Tap the dark phone or unplug the glasses to bring it back. Android controls the volume keys. Wired dark mode needs Android 14 or later.
 
-Small Screen includes the phone blackout from [Glasses Mode 0.4](https://github.com/yumlevi/glasses-mode/tree/v0.4). Its black layer attaches to the phone display. The existing phone pairing sets the layer’s mirror flag. The license ships with the app.
+Glasses Desk includes the phone blackout from [Glasses Mode 0.4](https://github.com/yumlevi/glasses-mode/tree/v0.4). Its black layer attaches to the phone display. The existing phone pairing sets the layer’s mirror flag. The license ships with the app.
 
 ## Build and tests
 

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Glasses Desk</string>
+    <string name="keyboard_name">Glasses Desk keyboard</string>
+    <string name="dark_mode_name">Glasses Desk dark mode</string>
+</resources>

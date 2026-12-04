@@ -31,7 +31,7 @@ final class Session {
 
     static void open(Activity phone, Display glasses) {
         if (phone.getDisplay() == null || phone.getDisplay().getDisplayId() != Display.DEFAULT_DISPLAY) {
-            report(phone, "Open Small Screen on the phone. Turn DeX off and use screen mirroring.");
+            report(phone, "Open Glasses Desk on the phone. Turn DeX off and use screen mirroring.");
             return;
         }
         closeViews(phone, -1);

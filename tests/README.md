@@ -2,12 +2,16 @@
 
 Use a disposable Android phone with Wi-Fi. Disable desktop mode and freeform windows. Install the release APK and use its own notification to pair with Android wireless debugging. Check the selected size at the default and after moving each slider. Choose installed apps from the smaller app list with direct taps and with the phone touchpad.
 
+## Update from Small Screen
+
+Install the 0.25 APK over version 0.24 on a paired test phone. Open the app. Check that its name is Glasses Desk, the phone still shows as paired, and glasses home opens. In Android’s Wireless debugging settings, the previous pair keeps its name. A new install registers as GlassesDesk. Check that enabling the accessibility service and keyboard uses the new app name.
+
 ## Separate secure player
 
-Build the player with `tests/build-fixture.sh <output-directory>`. Install its `TestPlayer.apk` alongside the regular Small Screen app. It has one launcher entry called **Secure test window**. The launcher itself plays the clip. It declares Android's singleTask launch mode, so opening it a second time can reuse its existing task.
+Build the player with `tests/build-fixture.sh <output-directory>`. Install its `TestPlayer.apk` alongside the regular Glasses Desk app. It has one launcher entry called **Secure test window**. The launcher itself plays the clip. It declares Android's singleTask launch mode, so opening it a second time can reuse its existing task.
 
-1. For a cold start, stop the test player. Open the app list in Small Screen and select **Secure test window**.
-2. For a warm start, open **Secure test window** from the normal Android launcher first. Confirm its full-screen bounds. Use Home, open Small Screen, and select the same app in its app list.
+1. For a cold start, stop the test player. Open the app list in Glasses Desk and select **Secure test window**.
+2. For a warm start, open **Secure test window** from the normal Android launcher first. Confirm its full-screen bounds. Use Home, open Glasses Desk, and select the same app in its app list.
 3. Inspect `adb logcat -d -s SmallScreenTest:I` after each launch. Check the actual player bounds and task ID. Check a recent `event=after3s` line with `playing=true` and a positive playback position. For the warm start, also compare task IDs before and after the picker action.
 4. Return to the app list, choose a second installed app, and check its real window size.
 
@@ -31,7 +35,7 @@ At the same 67% picture width, open the test player at 100%, 65% and 80% text si
 
 The test player opens a plain search page. Open that page at 67% and at 25%. Tap its search field. Type `Glass 5`, delete the final digit, enter `6` and tap Search. The app displays **Search received** only for the exact text and the Search action. Check that returning to the list, leaving the viewing session and stopping the controller restore the original input method. When the system reserves space for the keyboard switcher, the four rows of keys must end above it.
 
-Run `python tests/check_keyboard.py evidence/after/v06-keyboard.png 320 180 1600 900` against the 1920 × 1080 reference screen. Use bounds `720 405 1200 675` for the small example. For the old 0.6 release only, the companion test used two installations. The current release includes the blackout and uses just Small Screen. A physical HDMI or USB-C display is needed for the phone blackout check.
+Run `python tests/check_keyboard.py evidence/after/v06-keyboard.png 320 180 1600 900` against the 1920 × 1080 reference screen. Use bounds `720 405 1200 675` for the small example. For the old 0.6 release only, the companion test used two installations. The current release includes the blackout and uses just Glasses Desk. A physical HDMI or USB-C display is needed for the phone blackout check.
 
 
 ## Built-in phone darkness in 0.7
@@ -43,7 +47,7 @@ On the emulator, Android’s test input device (`uinput`) sends volume key event
 
 ## Android shortcut and glasses in 0.9
 
-Assign the Small Screen service to Android’s floating button. Open the picker with a connected second screen. Capture each display directly before and during blackout. Tap the dark phone to restore and capture it again. Save the five captures as v09-phone-before.png, v09-phone-dark.png, v09-phone-restored.png, v09-mirror-before.png and v09-mirror-dark.png. Run `python tests/check_dark_shortcut.py evidence/after`. Check Android’s power state separately because the phone stays awake. Repeat while a native player is open and after disconnecting the second screen. The real Galaxy and RayNeo need their own cable test.
+Assign the Glasses Desk service to Android’s floating button. Open the picker with a connected second screen. Capture each display directly before and during blackout. Tap the dark phone to restore and capture it again. Save the five captures as v09-phone-before.png, v09-phone-dark.png, v09-phone-restored.png, v09-mirror-before.png and v09-mirror-dark.png. Run `python tests/check_dark_shortcut.py evidence/after`. Check Android’s power state separately because the phone stays awake. Repeat while a native player is open and after disconnecting the second screen. The real Galaxy and RayNeo need their own cable test.
 
 On a two-display emulator with the app list open and the two Android shortcuts assigned, run `python tests/run_dark_shortcut.py --serial EMULATOR --folder OUTPUT --button X Y`. Use the center of the floating button for X and Y. This captures independent output, checks the phone stays awake and tests the native volume shortcut in both directions.
 
@@ -55,7 +59,7 @@ To repeat the native-window check, select **Secure test window** with 65% text. 
 
 ## Version 0.11
 
-Use an Android emulator in landscape (rotation 1) with the installed test player and a paired Small Screen session. Enable its window controls. Open the player at the normal centered size. Tap the player, then **Move / resize**. Run `python tests/check_live_gestures.py --serial EMULATOR`. The check sends contacts through the emulator touch device. It reads the player's own Android window while the contacts are down. It checks movement, pinch, both edges and a corner.
+Use an Android emulator in landscape (rotation 1) with the installed test player and a paired Glasses Desk session. Enable its window controls. Open the player at the normal centered size. Tap the player, then **Move / resize**. Run `python tests/check_live_gestures.py --serial EMULATOR`. The check sends contacts through the emulator touch device. It reads the player's own Android window while the contacts are down. It checks movement, pinch, both edges and a corner.
 
 Select **Left half → Done**. Tap the player again, tap **Add app**, then open Clock. It must start centered. Set it to **Right half**. Hide the player, open **Add app → Hidden windows**, and select the player. Check that the two native windows return to their places. **Done** must also let the player's own **Open search** button work.
 
@@ -69,7 +73,7 @@ At about 51% picture width on the 2340 × 1080 emulator, Clock can need more hei
 
 ## Version 0.13
 
-Use glasses home to open the secure test player. Touch the player, then **Move / resize**. Compare the purple border with the player frame from Android after a move, a pinch, and a reset. Save a screenshot while the editor is open. Run `python tests/check_window_frame.py IMAGE LEFT TOP RIGHT BOTTOM` with the screen coordinates Android reports. Compare the native player's logged button and text pixels before and after the pinch. Change the per-app text slider. Open Search and press **Back** on the window bar. Close the player, restart Small Screen, and check the restored position. Reset and check the centered picture. Repeat text size with two apps open.
+Use glasses home to open the secure test player. Touch the player, then **Move / resize**. Compare the purple border with the player frame from Android after a move, a pinch, and a reset. Save a screenshot while the editor is open. Run `python tests/check_window_frame.py IMAGE LEFT TOP RIGHT BOTTOM` with the screen coordinates Android reports. Compare the native player's logged button and text pixels before and after the pinch. Change the per-app text slider. Open Search and press **Back** on the window bar. Close the player, restart Glasses Desk, and check the restored position. Reset and check the centered picture. Repeat text size with two apps open.
 
 ## Window curves
 

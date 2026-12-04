@@ -29,7 +29,6 @@ final class Bridge {
     private interface Job { boolean run() throws Exception; }
 
     private static final String HOST = "127.0.0.1";
-    private static final String NAME = "Small Screen";
     private static final String MARK = "SMALL_SCREEN_COMMAND_DONE";
     private static final AtomicInteger selection = new AtomicInteger();
     private static final String SNAPSHOT = "dumpsys window visible-apps | grep -E "
@@ -191,7 +190,7 @@ final class Bridge {
             PairIdentity identity = PairIdentity.load(app);
             if (identity == null) identity = PairIdentity.create();
             try (PairingConnectionCtx pairing = new PairingConnectionCtx(HOST, port,
-                    code.getBytes(StandardCharsets.US_ASCII), identity.privateKey, identity.certificate, NAME)) {
+                    code.getBytes(StandardCharsets.US_ASCII), identity.privateKey, identity.certificate, identity.deviceName())) {
                 pairing.start();
             }
             identity.save(app);
@@ -208,7 +207,7 @@ final class Bridge {
             PairIdentity key = PairIdentity.load(app);
             if (key == null) return false;
             AdbConnection client = new AdbConnection.Builder(HOST, port).setApi(Build.VERSION.SDK_INT)
-                    .setDeviceName(NAME).setPrivateKey(key.privateKey).setCertificate(key.certificate).build();
+                    .setDeviceName(key.deviceName()).setPrivateKey(key.privateKey).setCertificate(key.certificate).build();
             try {
                 if (!client.connect(8, TimeUnit.SECONDS, true)) return false;
                 active = client;
