@@ -4,6 +4,8 @@ Move, resize, and curve Android app windows on your RayNeo glasses.
 
 **[Download the Android beta](https://github.com/Ofear/glasses-desk/releases/latest)** · [Setup](#first-use) · [Download the 58-second demo](https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1)
 
+## See Glasses Desk in use
+
 ![Clock and Chrome open side by side as curved windows](docs/media/curved-windows.webp)
 
 Use a Galaxy S23 Ultra and a RayNeo GT Max. Connect the glasses by cable. Turn DeX off, use screen mirroring, and keep the phone awake.
