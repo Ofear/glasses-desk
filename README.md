@@ -8,6 +8,17 @@ Use this app on the Galaxy S23 Ultra with the RayNeo GT Max connected by cable. 
 
 **Building for iPhone?** See the [iOS start guide](ios/README.md).
 
+## See Glasses Desk in use
+
+<img src="docs/media/glasses-desk-home.webp" width="200" alt="Glasses Desk home and picture size controls">
+<img src="docs/media/curved-windows.webp" width="540" alt="Clock and Chrome side by side on curved windows">
+
+**[Download the full Android demo](https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1)** (58 seconds)
+
+[![Video preview showing the Chrome window curve beside Clock](docs/media/curved-windows-preview.gif)](https://github.com/Ofear/glasses-desk/releases/download/v0.25/GlassesDesk-Demo.mp4?download=1)
+
+See the app picker, window controls, Chrome resizing, video playback during a resize, curved windows, and the battery badge. The clips come from Android test builds.
+
 ## First use
 
 Open Glasses Desk. **Finish setup** shows one button for each step that is still open. The buttons update when you return from Android Settings. **Turn on window controls** opens Accessibility. Choose **Glasses Desk dark mode** there. Pairing notifications are optional and appear only before pairing. On a paired phone, **Open glasses home** reuses the saved pair. If Wireless debugging is off, the app offers a way to reconnect with the connection port. You can still manage the saved pair from **Phone paired**.
