@@ -1,0 +1,6 @@
+<resources>
+    <dimen name="home_preview_top">12dp</dimen>
+    <dimen name="home_section_top">8dp</dimen>
+    <dimen name="home_row_min">50dp</dimen>
+    <dimen name="home_row_padding">4dp</dimen>
+</resources>

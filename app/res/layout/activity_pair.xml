@@ -1,0 +1,31 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pair_page" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/home_bg" android:fillViewport="true" android:scrollbars="none">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <LinearLayout android:id="@+id/pair_column" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal" android:orientation="vertical" android:padding="20dp"
+            android:focusableInTouchMode="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                <ImageView android:layout_width="42dp" android:layout_height="42dp" android:padding="10dp"
+                    android:background="@drawable/home_mark" android:src="@drawable/home_link"
+                    android:tint="@color/home_accent" android:importantForAccessibility="no"/>
+                <TextView style="@style/HomeHeading" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:layout_marginStart="12dp" android:text="Pair this phone"
+                    android:textSize="26sp" android:accessibilityHeading="true"/>
+                <Button android:id="@+id/pair_done" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    style="@style/PairButton" android:text="Done"/>
+            </LinearLayout>
+            <TextView android:id="@+id/pair_status" style="@style/HomeDetail" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite"/>
+            <LinearLayout android:id="@+id/notification_card" style="@style/PairCard">
+                <TextView style="@style/HomeHeading" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Pair with a code" android:accessibilityHeading="true"/>
+                <TextView style="@style/HomeText" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="9dp" android:textSize="15sp" android:textColor="@color/home_muted"
+                    android:text="Open Wireless debugging and tap Pair device with pairing code. Enter the six digits in the Small Screen notification."/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/manual_card" style="@style/PairCard"/>
+            <LinearLayout android:id="@+id/pair_footer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        </LinearLayout>
+    </FrameLayout>
+</ScrollView>

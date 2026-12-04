@@ -1,0 +1,18 @@
+LibADB Android 3.1.1, Muntashir Al-Islam and contributors.
+https://github.com/MuntashirAkon/libadb-android/tree/3.1.1
+Distributed under Apache 2.0. This app modifies the TLS provider, pairing timeout,
+key rotation, and cleartext handling. See app/adb-local.patch in the source project.
+
+SPAKE2 Android 2.2.1, Copyright 2021 Muntashir Al-Islam. LGPL 3.0.
+https://github.com/MuntashirAkon/spake2-java/tree/2.2.1
+The app bundles its unmodified shared libraries. The source project includes
+the build script and pinned library URLs. It can be rebuilt with a replacement.
+
+Conscrypt 2.5.3, The Android Open Source Project. Apache 2.0.
+https://github.com/google/conscrypt/tree/2.5.3
+
+Bouncy Castle 1.81, The Legion of the Bouncy Castle Inc.
+https://github.com/bcgit/bc-java/tree/r1rv81
+
+AndroidX Annotations 1.3.0, The Android Open Source Project. Apache 2.0.
+https://developer.android.com/jetpack/androidx/releases/annotation

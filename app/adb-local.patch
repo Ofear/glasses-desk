@@ -1,0 +1,185 @@
+--- SslUtils.java
++++ SslUtils.java
+@@ -22,35 +22,10 @@
+ import javax.net.ssl.X509TrustManager;
+ 
+ final class SslUtils {
+-    private static boolean customConscrypt = false;
+-    private static SSLContext sslContext;
+-
+-    public static boolean isCustomConscrypt() {
+-        return customConscrypt;
+-    }
+-
+     @SuppressLint("TrulyRandom") // The users are already instructed to fix this issue
+     @NonNull
+     public static SSLContext getSslContext(KeyPair keyPair) throws NoSuchAlgorithmException, KeyManagementException {
+-        if (sslContext != null) {
+-            return sslContext;
+-        }
+-        try {
+-            Class<?> providerClass = Class.forName("org.conscrypt.OpenSSLProvider");
+-            Provider openSslProvder = (Provider) providerClass.getDeclaredConstructor().newInstance();
+-            sslContext = SSLContext.getInstance("TLSv1.3", openSslProvder);
+-            customConscrypt = true;
+-        } catch (NoSuchAlgorithmException e) {
+-            throw e;
+-        } catch (Throwable e) {
+-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+-                // Custom error message to inform user that they should use custom Conscrypt library.
+-                throw new NoSuchAlgorithmException("TLSv1.3 isn't supported on your platform. Use custom Conscrypt library instead.");
+-            }
+-            sslContext = SSLContext.getInstance("TLSv1.3");
+-            customConscrypt = false;
+-        }
+-        System.out.println("Using " + (customConscrypt ? "custom" : "default") + " TLSv1.3 provider...");
++        SSLContext sslContext = SSLContext.getInstance("TLSv1.3", org.conscrypt.Conscrypt.newProvider());
+         sslContext.init(new KeyManager[]{getKeyManager(keyPair)},
+                 new X509TrustManager[]{getAllAcceptingTrustManager()},
+                 new SecureRandom());
+--- PairingConnectionCtx.java
++++ PairingConnectionCtx.java
+@@ -60,6 +60,7 @@
+     private final SSLContext mSslContext;
+     private final Role mRole = Role.Client;
+ 
++    private Socket pairingSocket;
+     private DataInputStream mInputStream;
+     private DataOutputStream mOutputStream;
+     private PairingAuthCtx mPairingAuthCtx;
+@@ -127,12 +128,18 @@
+             socket = sslServerSocket.accept();
+             // TODO: Write automated test scripts after removing Conscrypt dependency.
+         } else { // role == Role.Client
+-            socket = new Socket(mHost, mPort);
+-        }
++            socket = new Socket();
++            pairingSocket = socket;
++            socket.connect(new java.net.InetSocketAddress(mHost, mPort), 8000);
++        }
++        pairingSocket = socket;
++        socket.setSoTimeout(10000);
+         socket.setTcpNoDelay(true);
+ 
+         // We use custom SSLContext to allow any SSL certificates
+         SSLSocket sslSocket = (SSLSocket) mSslContext.getSocketFactory().createSocket(socket, mHost, mPort, true);
++        pairingSocket = sslSocket;
++        sslSocket.setSoTimeout(10000);
+         sslSocket.startHandshake();
+         Log.d(TAG, "Handshake succeeded.");
+ 
+@@ -153,29 +160,8 @@
+         this.mPairingAuthCtx = pairingAuthCtx;
+     }
+ 
+-    @SuppressLint("PrivateApi") // Conscrypt is a stable private API
+     private byte[] exportKeyingMaterial(SSLSocket sslSocket, int length) throws SSLException {
+-        // Conscrypt#exportKeyingMaterial(SSLSocket socket, String label, byte[] context, int length): byte[]
+-        //          throws SSLException
+-        try {
+-            Class<?> conscryptClass;
+-            if (SslUtils.isCustomConscrypt()) {
+-                conscryptClass = Class.forName("org.conscrypt.Conscrypt");
+-            } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+-                // Although support for conscrypt has been added in Android 5.0 (Lollipop),
+-                // TLS1.3 isn't supported until Android 9 (Pie).
+-                throw new SSLException("TLSv1.3 isn't supported on your platform. Use custom Conscrypt library instead.");
+-            } else {
+-                conscryptClass = Class.forName("com.android.org.conscrypt.Conscrypt");
+-            }
+-            Method exportKeyingMaterial = conscryptClass.getMethod("exportKeyingMaterial", SSLSocket.class,
+-                    String.class, byte[].class, int.class);
+-            return (byte[]) exportKeyingMaterial.invoke(null, sslSocket, EXPORTED_KEY_LABEL, null, length);
+-        } catch (SSLException e) {
+-            throw e;
+-        } catch (Throwable th) {
+-            throw new SSLException(th);
+-        }
++        return org.conscrypt.Conscrypt.exportKeyingMaterial(sslSocket, EXPORTED_KEY_LABEL, null, length);
+     }
+ 
+     private void writeHeader(@NonNull PairingPacketHeader header, @NonNull byte[] payload) throws IOException {
+@@ -268,8 +254,6 @@
+             return false;
+         }
+ 
+-        PeerInfo theirPeerInfo = PeerInfo.readFrom(ByteBuffer.wrap(decryptedMsg));
+-        Log.d(TAG, theirPeerInfo.toString());
+         return true;
+     }
+ 
+@@ -277,14 +261,10 @@
+     public void close() {
+         Arrays.fill(mPswd, (byte) 0);
+         try {
+-            mInputStream.close();
++            if (pairingSocket != null) pairingSocket.close();
+         } catch (IOException ignore) {
+         }
+-        try {
+-            mOutputStream.close();
+-        } catch (IOException ignore) {
+-        }
+-        if (mState != State.Ready) {
++        if (mPairingAuthCtx != null) {
+             mPairingAuthCtx.destroy();
+         }
+     }
+--- AdbConnection.java
++++ AdbConnection.java
+@@ -196,11 +196,12 @@
+         this.mProtocolVersion = AdbProtocol.getProtocolVersion(mApi);
+         this.mMaxData = AdbProtocol.getMaxData(api);
+         this.mKeyPair = Objects.requireNonNull(keyPair);
++        this.mSocket = new Socket();
+         try {
+-            this.mSocket = new Socket(host, port);
++            mSocket.connect(new java.net.InetSocketAddress(host, port), 8000);
+         } catch (Throwable th) {
+-            //noinspection UnnecessaryInitCause
+-            throw (IOException) new IOException().initCause(th);
++            mSocket.close();
++            throw new IOException(th);
+         }
+         this.mPlainInputStream = mSocket.getInputStream();
+         this.mPlainOutputStream = mSocket.getOutputStream();
+@@ -295,36 +296,10 @@
+                             }
+                             break;
+                         }
+-                        case AdbProtocol.A_AUTH: {
+-                            if (mIsTls) {
+-                                break;
+-                            }
+-                            if (msg.arg0 != AdbProtocol.ADB_AUTH_TOKEN) {
+-                                break;
+-                            }
+-                            byte[] packet;
+-                            // This is an authentication challenge
+-                            if (mSentSignature) {
+-                                if (mAbortOnUnauthorised) {
+-                                    mAuthorisationFailed = true;
+-                                    break loop;
+-                                }
+-
+-                                // We've already tried our signature, so send our public key
+-                                packet = AdbProtocol.generateAuth(AdbProtocol.ADB_AUTH_RSAPUBLICKEY, AndroidPubkey
+-                                        .encodeWithName((RSAPublicKey) mKeyPair.getPublicKey(), mDeviceName));
+-                            } else {
+-                                // Sign the token
+-                                packet = AdbProtocol.generateAuth(AdbProtocol.ADB_AUTH_SIGNATURE, AndroidPubkey
+-                                        .adbAuthSign(mKeyPair.getPrivateKey(), msg.payload));
+-                                mSentSignature = true;
+-                            }
+-
+-                            // Write the AUTH reply
+-                            sendPacket(packet);
+-                            break;
+-                        }
++                        case AdbProtocol.A_AUTH:
++                            throw new IOException("Wireless debugging requires TLS pairing.");
+                         case AdbProtocol.A_CNXN: {
++                            if (!mIsTls) throw new IOException("Wireless debugging requires TLS.");
+                             synchronized (AdbConnection.this) {
+                                 mProtocolVersion = msg.arg0;
+                                 mMaxData = msg.arg1;

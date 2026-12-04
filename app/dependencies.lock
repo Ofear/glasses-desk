@@ -1,0 +1,6 @@
+e6fcb495a20a507ca4a125afc9c554e838a84b3a15fbcc29f7deafd0f88bbb58 adb.aar https://jitpack.io/com/github/MuntashirAkon/libadb-android/3.1.1/libadb-android-3.1.1.aar
+db7a5ace384ea64d44be01fe28574f1aaccde97f1336e67e35f56fa7ad998b9c adb-sources.jar https://jitpack.io/com/github/MuntashirAkon/libadb-android/3.1.1/libadb-android-3.1.1-sources.jar
+551ae4e301c571760d1791e647db6ed1dcb10d34dcae7aa12b67f220f2ce98d1 conscrypt.aar https://repo.maven.apache.org/maven2/org/conscrypt/conscrypt-android/2.5.3/conscrypt-android-2.5.3.aar
+8798fb6c04b5d53a6307ed9481e9afe563227abd4e8b9e917c8514fa850071bb spake.aar https://jitpack.io/com/github/MuntashirAkon/spake2-java/spake2-android/2.2.1/spake2-android-2.2.1.aar
+0ef9c4d9536719aaa1c92a7c694d87981fa9d4d64dd9479cc322a08aebbc651e bc.jar https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15to18/1.81/bcprov-jdk15to18-1.81.jar
+97dc45afefe3a1e421da42b8b6e9f90491477c45fc6178203e3a5e8a05ee8553 annotations.jar https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.3.0/annotation-1.3.0.jar

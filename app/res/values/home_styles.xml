@@ -1,0 +1,33 @@
+<resources>
+    <color name="home_bg">#101016</color>
+    <color name="home_panel">#1C1C25</color>
+    <color name="home_line">#34343F</color>
+    <color name="home_text">#F5F3FA</color>
+    <color name="home_muted">#B6B2C3</color>
+    <color name="home_accent">#CABAFF</color>
+    <style name="HomeText" parent="@android:style/Widget.TextView">
+        <item name="android:textColor">@color/home_text</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="HomeDetail" parent="HomeText">
+        <item name="android:textColor">@color/home_muted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="HomeHeading" parent="HomeText">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+    <style name="HomeSlider" parent="@android:style/Widget.Material.SeekBar">
+        <item name="android:progressTint">@color/home_accent</item>
+        <item name="android:thumbTint">@color/home_accent</item>
+        <item name="android:progressBackgroundTint">#454352</item>
+        <item name="android:splitTrack">false</item>
+        <item name="android:minHeight">4dp</item>
+        <item name="android:maxHeight">4dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+    </style>
+</resources>

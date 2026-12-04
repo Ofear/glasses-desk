@@ -1,0 +1,362 @@
+package org.smallview.ray;
+
+import android.app.ActivityManager;
+import android.content.Intent;
+import android.graphics.Rect;
+import android.graphics.SurfaceTexture;
+import android.os.*;
+import android.view.*;
+import android.widget.FrameLayout;
+
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** The view has a fixed frame. Its Android display can draw a larger or smaller page inside it. */
+final class ContentPane extends TextureView implements TextureView.SurfaceTextureListener {
+    private static final String CURVE =
+            "uniform shader picture; uniform float2 size; uniform float side;"
+            + WindowCurve.PICTURE_COORDINATES
+            + "half4 main(float2 pos) {"
+            + "  float2 uv = bend(pos / size,side);"
+            + "  if (uv.y < 0. || uv.y >= 1.) return half4(0,0,0,1);"
+            + "  return picture.eval(clamp(uv*size,float2(.5),size-.5)); }";
+    private static final ConcurrentHashMap<String, ContentPane> pending = new ConcurrentHashMap<>();
+    final MovieWindow owner;
+    final ViewingWindow item;
+    final String key = UUID.randomUUID().toString();
+    private final Binder lifetime = new Binder();
+    private volatile IBinder control;
+    private volatile Surface surface;
+    private volatile int[] pixels;
+    private volatile int density;
+    private boolean started, ended, ready, guestGone;
+    private int sentWidth, sentHeight, sentDensity;
+    private int percent;
+    private final Rect browserReference;
+    private int curve;
+    private boolean ownCurve;
+    private Runnable afterReturn;
+    private final Runnable settleSize = this::applyWindowSize;
+
+    ContentPane(MovieWindow owner, ViewingWindow item, int percent) {
+        super(owner);
+        this.owner = owner;
+        this.item = item;
+        this.percent = percent;
+        browserReference = ChromeZoom.usesWindowSize(item.pkg,Build.VERSION.SDK_INT)
+                ? owner.defaultWindow() : null;
+        setOpaque(true);
+        setContentDescription("App window");
+        setSurfaceTextureListener(this);
+        setPivotX(0);
+        setPivotY(0);
+        place(item.bounds);
+        pending.put(key, this);
+    }
+
+    static Bundle exchange(String method, String key, Bundle extras) {
+        ContentPane p = key == null ? null : pending.get(key);
+        if (p == null) return null;
+        java.util.concurrent.FutureTask<Bundle> request =
+                new java.util.concurrent.FutureTask<>(() -> p.exchange(method, extras));
+        new Handler(Looper.getMainLooper()).post(request);
+        try {
+            return request.get(2, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception unavailable) {
+            request.cancel(false);
+            return null;
+        }
+    }
+
+    private Bundle exchange(String method, Bundle extras) {
+        if (ended || surface == null || !owner.sessionActive() || item.pane != this) return null;
+        Bundle result = new Bundle();
+        if ("content.surface".equals(method)) {
+            result.putParcelable("surface", surface);
+            result.putBinder("owner", lifetime);
+            result.putString("package", item.pkg);
+            result.putInt("uid", item.uid);
+            result.putInt("task", item.id);
+            result.putInt("picker", owner.getTaskId());
+            result.putParcelable("frame", new Rect(item.bounds));
+            int[] size = pixels;
+            result.putInt("width", size[0]);
+            result.putInt("height", size[1]);
+            result.putInt("density", density);
+        } else if ("content.frame".equals(method)) {
+            result.putParcelable("frame", new Rect(item.bounds));
+        } else if ("content.gone".equals(method)) {
+            guestGone = true;
+        } else if ("content.allowed".equals(method) && extras != null) {
+            Intent launch = owner.getPackageManager().getLaunchIntentForPackage(item.pkg);
+            if (launch == null
+                    || !owner.getSystemService(ActivityManager.class)
+                            .isActivityStartAllowedOnDisplay(
+                                    owner, extras.getInt("display", -1), launch)) return null;
+        } else if ("content.ready".equals(method) && extras != null) {
+            IBinder binder = extras.getBinder("control");
+            if (binder == null) return null;
+            control = binder;
+            post(
+                    () -> {
+                        if (ended) return;
+                        ready = true;
+                        if (ChromeZoom.usesWindowSize(item.pkg,Build.VERSION.SDK_INT)) owner.updatePaneFocus();
+                        WindowLayout.whole(owner, item.pkg, true);
+                        resize();
+                        if (curve != 0) curve(curve);
+                    });
+        } else return null;
+        return result;
+    }
+
+    void place(Rect box) {
+        int[] origin = owner.screenOrigin();
+        setTranslationX(box.left - origin[0]);
+        setTranslationY(box.top - origin[1]);
+        android.view.ViewGroup.LayoutParams layout = getLayoutParams();
+        if (layout == null || !ready) {
+            applyWindowSize();
+            return;
+        }
+        removeCallbacks(settleSize);
+        setScaleX(box.width() / (float) layout.width);
+        setScaleY(box.height() / (float) layout.height);
+        if (box.width() != layout.width || box.height() != layout.height)
+            postDelayed(settleSize, 90);
+    }
+
+    private void applyWindowSize() {
+        if (ended) return;
+        Rect box = item.bounds;
+        setScaleX(1f);
+        setScaleY(1f);
+        setLayoutParams(new FrameLayout.LayoutParams(box.width(), box.height(), Gravity.TOP | Gravity.LEFT));
+        resize();
+    }
+
+    void zoom(int value) {
+        percent = value;
+        resize();
+    }
+
+    void curve(int direction) {
+        curve = direction;
+        if (direction != 0 && !ownCurve) {
+            ownCurve = true;
+            owner.updatePaneFocus();
+        }
+        if (!ready && direction != 0) return;
+        CurveService.save(owner,item.pkg,direction);
+        if (ready) drawCurve();
+    }
+
+    boolean hasOwnCurve() {
+        return ownCurve;
+    }
+
+    private void drawCurve() {
+        if (Build.VERSION.SDK_INT < 33 || getWidth() < 1 || getHeight() < 1) return;
+        if (curve == 0) {
+            setRenderEffect(null);
+            return;
+        }
+        android.graphics.RuntimeShader shader = new android.graphics.RuntimeShader(CURVE);
+        shader.setFloatUniform("size",(float)getWidth(),(float)getHeight());
+        shader.setFloatUniform("side",(float)curve);
+        setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(shader,"picture"));
+    }
+
+    @Override protected void onSizeChanged(int width,int height,int oldWidth,int oldHeight) {
+        super.onSizeChanged(width,height,oldWidth,oldHeight);
+        drawCurve();
+    }
+
+    private interface Packet {
+        void write(Parcel parcel);
+    }
+
+    private void command(int code, Packet body) {
+        IBinder binder = control;
+        if (binder == null) return;
+        Parcel parcel = Parcel.obtain();
+        try {
+            if (body != null) body.write(parcel);
+            binder.transact(code, parcel, null, IBinder.FLAG_ONEWAY);
+        } catch (RemoteException gone) {
+            post(this::disconnected);
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    private void resize() {
+        Rect box = item.bounds;
+        Rect reference = browserReference == null ? owner.defaultWindow() : browserReference;
+        pixels = ContentSize.pixels(box.width(),box.height(),percent,reference.width(),reference.height());
+        int phoneDensity = owner.getResources().getDisplayMetrics().densityDpi;
+        if (browserReference != null) {
+            density = phoneDensity;
+        } else {
+            density = WindowText.density(
+                        phoneDensity,
+                        100,
+                        reference.width(),
+                        reference.height(),
+                        owner.canvasWidth(),
+                        owner.canvasHeight());
+        }
+        SurfaceTexture texture = getSurfaceTexture();
+        int[] size = pixels;
+        if (texture == null) return;
+        // TextureView resets the buffer to the frame size before its size-change callback.
+        texture.setDefaultBufferSize(size[0], size[1]);
+        if (control != null
+                && size[0] == sentWidth
+                && size[1] == sentHeight
+                && density == sentDensity) return;
+        if (control == null) return;
+        sentWidth = size[0];
+        sentHeight = size[1];
+        sentDensity = density;
+        command(
+                WindowDisplay.RESIZE,
+                p -> {
+                    p.writeInt(size[0]);
+                    p.writeInt(size[1]);
+                    p.writeInt(density);
+                });
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        return forward(event);
+    }
+
+    @Override
+    public boolean onGenericMotionEvent(MotionEvent event) {
+        return event.isFromSource(InputDevice.SOURCE_CLASS_POINTER) && forward(event);
+    }
+
+    private boolean forward(MotionEvent event) {
+        if (ended || !owner.sessionActive() || item.minimized || !ready) return false;
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) owner.touchPane(this);
+        int[] size = pixels;
+        float sx = size[0] / (float) Math.max(1, getWidth());
+        float sy = size[1] / (float) Math.max(1, getHeight());
+        int count = event.getPointerCount();
+        MotionEvent.PointerProperties[] properties = new MotionEvent.PointerProperties[count];
+        MotionEvent.PointerCoords[] points = new MotionEvent.PointerCoords[count];
+        for (int i = 0; i < count; i++) {
+            properties[i] = new MotionEvent.PointerProperties();
+            points[i] = new MotionEvent.PointerCoords();
+            event.getPointerProperties(i, properties[i]);
+            event.getPointerCoords(i, points[i]);
+            if (curve != 0) {
+                int width = Math.max(1,getWidth()), height = Math.max(1,getHeight());
+                float x = points[i].x / width, y = points[i].y / height;
+                points[i].x = WindowCurve.sourceX(x,curve) * width;
+                points[i].y = WindowCurve.sourceY(x,y,curve) * height;
+            }
+            points[i].x *= sx;
+            points[i].y *= sy;
+        }
+        MotionEvent copy =
+                MotionEvent.obtain(
+                        event.getDownTime(),
+                        event.getEventTime(),
+                        event.getAction(),
+                        count,
+                        properties,
+                        points,
+                        event.getMetaState(),
+                        event.getButtonState(),
+                        event.getXPrecision() * sx,
+                        event.getYPrecision() * sy,
+                        event.getDeviceId(),
+                        event.getEdgeFlags(),
+                        event.getSource(),
+                        event.getFlags());
+        try {
+            command(WindowDisplay.TOUCH, p -> copy.writeToParcel(p, 0));
+        } finally {
+            copy.recycle();
+        }
+        return true;
+    }
+
+    void back() {
+        command(WindowDisplay.BACK, null);
+    }
+
+    void end() {
+        if (ended) return;
+        ended = true;
+        removeCallbacks(settleSize);
+        pending.remove(key, this);
+        command(WindowDisplay.RETURN, p -> item.bounds.writeToParcel(p, 0));
+        owner.removePane(this);
+    }
+
+    void normalView(Runnable next) {
+        if (curve != 0) curve(0);
+        WindowLayout.whole(owner, item.pkg, false);
+        returnThen(next);
+    }
+
+    void returnThen(Runnable next) {
+        item.returningToPhone = true;
+        afterReturn = next;
+        end();
+        if (!started) disconnected();
+    }
+
+    void disconnected() {
+        if (ended) {
+            item.returningToPhone = false;
+            if (afterReturn != null && owner.sessionActive()) afterReturn.run();
+            afterReturn = null;
+            return;
+        }
+        end();
+        if (guestGone) {
+            owner.contentClosed(item);
+        } else if (owner.sessionActive()) {
+            Bridge.changeText(owner,item);
+            boolean chrome = ChromeZoom.usesWindowSize(item.pkg,Build.VERSION.SDK_INT);
+            String message = "This app uses its normal window size controls.";
+            if (curve != 0) message = "Android could not curve this window. The app stays flat.";
+            else if (chrome) message = "Chrome stays at its normal size for now.";
+            android.widget.Toast.makeText(
+                            owner,message,android.widget.Toast.LENGTH_SHORT)
+                    .show();
+        }
+    }
+
+    @Override
+    public void onSurfaceTextureAvailable(SurfaceTexture texture, int w, int h) {
+        resize();
+        surface = new Surface(texture);
+        if (!started) {
+            started = true;
+            Bridge.contentDisplay(this);
+        }
+    }
+
+    @Override
+    public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int w, int h) {
+        resize();
+    }
+
+    @Override
+    public void onSurfaceTextureUpdated(SurfaceTexture texture) {}
+
+    @Override
+    public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
+        end();
+        Surface old = surface;
+        surface = null;
+        if (old != null) old.release();
+        return true;
+    }
+}

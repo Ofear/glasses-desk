@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chrome window sizes</title>
+<style>
+  body { margin: 0; background: #18202c; color: white; font: 20px sans-serif; }
+  main { padding: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  p { margin: 0; color: #ffdb00; }
+  button { width: 96px; height: 44px; background: #ed3278; border: 0; color: white; }
+  .cards { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0 8px; }
+  .cards div { padding: 14px; background: #242e3c; }
+  @media (min-width: 600px) { .cards { grid-template-columns: 1fr 1fr; } }
+</style>
+<main>
+  <p id="size"></p>
+  <button type="button" onclick="this.textContent = 'Tapped'">Test button</button>
+</main>
+<section class="cards" aria-label="Page layout">
+  <div>Stories</div><div>Latest posts</div>
+</section>
+<script>
+  let timer;
+  function reportSize() {
+    const layout = matchMedia("(min-width: 600px)").matches ? "wide" : "phone";
+    document.getElementById("size").textContent = innerWidth + " × " + innerHeight + " · " + layout;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const request = new Image();
+      request.src = "/__window_measure?width=" + innerWidth + "&height=" + innerHeight
+        + "&ratio=" + devicePixelRatio + "&layout=" + layout + "&time=" + Date.now();
+    }, 150);
+  }
+  addEventListener("resize", reportSize);
+  reportSize();
+</script>

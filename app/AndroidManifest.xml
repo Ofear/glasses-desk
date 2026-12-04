@@ -1,0 +1,31 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.smallview.ray" android:versionCode="30" android:versionName="0.24">
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+    </queries>
+    <application android:label="Small Screen" android:theme="@style/AppTheme" android:allowBackup="false" android:resizeableActivity="true">
+        <provider android:name=".BlackoutProvider" android:authorities="org.smallview.ray.blackout"
+            android:exported="true" android:permission="android.permission.DUMP"/>
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+        <activity android:name=".CurveConsent" android:taskAffinity="org.smallview.ray.curve.consent" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="false"/>
+        <service android:name=".CurveService" android:foregroundServiceType="mediaProjection" android:exported="false"/>
+        <activity android:name=".PairActivity" android:exported="false"/>
+        <service android:name=".CompactKeyboard" android:label="Small Screen keyboard" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true">
+            <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/compact_input"/>
+        </service>
+        <service android:name=".DarkPhoneService" android:label="Small Screen dark mode"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/dark_phone"/>
+        </service>
+        <service android:name=".PairReplyService" android:foregroundServiceType="shortService" android:exported="false"/>
+        <activity android:name=".MovieWindow" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|density" android:taskAffinity="org.smallview.ray.movie" android:excludeFromRecents="true" android:exported="false"/>
+    </application>
+</manifest>

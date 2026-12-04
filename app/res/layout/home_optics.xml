@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#191820"
+    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="13dp" android:paddingBottom="2dp">
+    <TextView android:id="@+id/distance_value" style="@style/HomeDetail" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <SeekBar android:id="@+id/distance_slider" style="@style/HomeSlider" android:layout_width="match_parent" android:layout_height="48dp" android:min="10" android:max="40" android:contentDescription="Window distance"/>
+    <TextView android:id="@+id/fov_value" style="@style/HomeDetail" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <SeekBar android:id="@+id/fov_slider" style="@style/HomeSlider" android:layout_width="match_parent" android:layout_height="48dp" android:min="12" android:max="50" android:contentDescription="Field of view"/>
+</LinearLayout>
