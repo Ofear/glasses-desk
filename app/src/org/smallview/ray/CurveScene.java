@@ -57,7 +57,9 @@ final class CurveScene {
             "(?m)^\\s*mOwnerUid=(\\d+)[^\\n]*\\bpackage=" + Pattern.quote(OWNER) + "(?:\\s|$)");
     private static final Pattern PHONE = Pattern.compile("\\bmDisplayId=0\\b");
     private static final Pattern COVER = Pattern.compile("ty=(?:INPUT_METHOD(?:_DIALOG)?|NOTIFICATION_SHADE|TOAST|SYSTEM_DIALOG|APPLICATION_OVERLAY|ACCESSIBILITY_OVERLAY|APPLICATION_(?:ATTACHED_DIALOG|PANEL|SUB_PANEL|ABOVE_SUB_PANEL))\\b");
-    static boolean protectedApp(String pkg) { return "com.netflix.mediaclient".equals(pkg); }
+    static boolean protectedApp(String pkg) {
+        return "com.netflix.mediaclient".equals(pkg) || "com.crunchyroll.crunchyroid".equals(pkg);
+    }
 
     static final class Frame {
         final List<Pane> panes = new ArrayList<>();

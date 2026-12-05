@@ -267,7 +267,9 @@ public final class CurveService extends Service {
         if (waiting) live.hide();
     }
     static void opening(MovieWindow stage,String pkg) {
-        if (owner == stage && live != null && CurveScene.protectedApp(pkg)) live.protectedPlayback();
+        if (owner != stage || !CurveScene.protectedApp(pkg)) return;
+        setRequest(null);
+        if (live != null) live.protectedPlayback();
     }
     static void controlsChanged(MovieWindow stage,CurveScene.Pane controls) {
         stage.curveControls = controls;
