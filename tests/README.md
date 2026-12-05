@@ -17,6 +17,14 @@ Build the player with `tests/build-fixture.sh <output-directory>`. Install its `
 
 The test app marks the video window secure. Its sample is local. No account or network is needed. Screenshots are for the unprotected picker only. Real Netflix playback needs a separate check on the Galaxy and glasses.
 
+## Wake and return to Android Home
+
+Open two apps side by side in Glasses Desk. Use the phone's power button. Wait at least two minutes, then wake and unlock the phone. Tap each app. Check that its menu appears and that both apps keep their window sizes. Repeat with the saved phone link turned off and back on during sleep.
+
+Press Android Home and open each app again from the phone launcher. Check the Android task mode and app bounds. The apps should open at full size. Repeat with Chrome in its own curved window and when unplugging the glasses.
+
+On real glasses, start Crunchyroll with a second app open. Curve the other app. Check the moving picture through the glasses. Repeat by opening Crunchyroll after the other app is curved. The Java test checks the display choice when the player has no top-level secure flag.
+
 ## Size checks
 
 Run `PictureTest.java` with the app's `Picture.java`. The saved 0.2 preview images can still be checked with `python tests/check_preview.py evidence/after/no-dex-{preview,distance,fov,smallest}.png`.

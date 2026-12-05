@@ -479,6 +479,32 @@ final class Bridge {
         });
     }
 
+    static void restorePhone(MovieWindow owner, java.util.List<ViewingWindow> windows, Result finished) {
+        worker.execute(() -> {
+            AppWindow opening = selectedWindow;
+            if (opening != null && opening.owner == owner) {
+                if (opening.launchTask > 0 && opening.launchTask != opening.task)
+                    restorePhoneTask(owner, opening.pkg, opening.uid, opening.launchTask);
+                if (opening.task > 0)
+                    restorePhoneTask(owner, opening.pkg, opening.uid, opening.task);
+            }
+            for (ViewingWindow window : windows) {
+                if (opening == null || opening.owner != owner || opening.task != window.id)
+                    restorePhoneTask(owner, window.pkg, window.uid, window.id);
+            }
+            boolean connected = connected();
+            ui.post(() -> finished.done(connected));
+        });
+    }
+
+    private static void restorePhoneTask(MovieWindow owner, String pkg, int uid, int id) {
+        try {
+            taskCommand(owner, "restore", pkg, uid, id, null);
+        } catch (Exception unavailable) {
+            android.util.Log.w("SmallScreen", "Could not restore the phone window", unavailable);
+        }
+    }
+
     static void openApp(MovieWindow owner, ComponentName component, Rect rect, ViewingWindow existing, Result reply) {
         java.util.List<ViewingWindow> otherWindows = owner.windowsToRaise(component.getPackageName());
         boolean keepLayout = existing != null && (existing.minimized || existing.pickerWidth == owner.defaultWindow().width());
@@ -522,6 +548,12 @@ final class Bridge {
                         + " -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"
                         + " -f 0x10000000 -n '" + name + "'";
                 if (!command(start)) return false;
+                try {
+                    TaskWindow started = app.snapshot();
+                    if (started.ownsFocus) app.launchTask = started.task;
+                } catch (Exception unavailable) {
+                    // The size check below can read the task again.
+                }
                 worker.execute(() -> app.verify(currentReply));
                 return true;
             }
@@ -539,6 +571,7 @@ final class Bridge {
         final int uid, request;
         final Rect bounds;
         int scaleTask = -1, task = -1;
+        int launchTask = -1;
         boolean keyboardRefused;
         boolean watchScheduled;
         String previousKeyboard;
@@ -683,11 +716,13 @@ final class Bridge {
                         Integer.parseInt(values[4]), Integer.parseInt(values[5]));
                 return true;
             }
+            if (result.matches("TASK [0-9]+")) task = Integer.parseInt(result.substring(5));
             return false;
         }
 
         private Size verifyBounds() throws Exception {
             if (fitTask()) return Size.FITS;
+            if (!active()) return Size.REFUSED;
             Size fallback = sizeAndCheck();
             if (fallback != Size.FITS) return fallback;
             TaskWindow current = snapshot();

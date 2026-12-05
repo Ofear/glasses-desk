@@ -29,6 +29,7 @@ public final class WindowDisplay extends Binder {
     private int displayId, task, uid;
     private String pkg;
     private Rect original;
+    private boolean returnFullscreen;
     private Object input;
     private Method inject, setDisplay;
 
@@ -209,8 +210,12 @@ public final class WindowDisplay extends Binder {
                     }
                     Rect last = current == null ? null : current.getParcelable("frame");
                     tasks.moveDisplay(task, 0);
-                    tasks.displayLayout(pkg, uid, task, 0, last == null ? original : last);
-                    if (hidden) tasks.lowerGuest(pkg, uid, task);
+                    if (returnFullscreen || (current != null && current.getBoolean("returnFullscreen")))
+                        tasks.restorePhone(pkg, uid, task);
+                    else {
+                        tasks.displayLayout(pkg, uid, task, 0, last == null ? original : last);
+                        if (hidden) tasks.lowerGuest(pkg, uid, task);
+                    }
                 }
                 if (moved && (hidden || !tasks.onDisplay(pkg, uid, task, 0))) {
                     call("content.gone", null);
@@ -259,6 +264,7 @@ public final class WindowDisplay extends Binder {
                     break;
                 case RETURN:
                     original = Rect.CREATOR.createFromParcel(data);
+                    returnFullscreen = data.readBoolean();
                     stop.countDown();
                     break;
                 default:

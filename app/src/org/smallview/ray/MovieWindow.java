@@ -25,6 +25,9 @@ public final class MovieWindow extends ExternalActivity {
     private int pickerVisit;
     private ViewingWindow lastNative;
     private final java.util.LinkedHashMap<Integer, ViewingWindow> windows = new java.util.LinkedHashMap<>();
+    private final java.util.List<ViewingWindow> replacedWindows = new java.util.ArrayList<>();
+    private boolean returningToPhone;
+    private boolean restoringPhone;
 
     boolean curveEditor;
     CurveScene.Pane curveControls, curveBattery;
@@ -133,6 +136,7 @@ public final class MovieWindow extends ExternalActivity {
             if (old.pkg.equals(item.pkg) && old.id!=item.id) {
                 if (old.pane!=null) old.pane.end();
                 windows.remove(old.id);
+                replacedWindows.add(old);
             }
         }
         lastNative = item;
@@ -417,13 +421,48 @@ public final class MovieWindow extends ExternalActivity {
     }
 
     @Override protected void onStop() {
-        DarkPhoneService.leave(this);
         stageVisible = false;
+        DarkPhoneService.pause(this);
         super.onStop();
         Bridge.endKeyboard(this);
     }
 
+    boolean returningToPhone() { return returningToPhone; }
+
+    void returnToPhone() {
+        if (returningToPhone || isFinishing() || isDestroyed()) return;
+        returningToPhone = true;
+        selected = false;
+        DarkPhoneService.pause(this);
+        CurveService.leave(this);
+        for (ViewingWindow window : windows.values()) if (window.pane != null) window.pane.end();
+        finishPhoneReturn();
+    }
+
+    void finishPhoneReturn() {
+        if (!returningToPhone || restoringPhone || isFinishing() || isDestroyed()) return;
+        if (!Bridge.connected()) {
+            DarkPhoneService.reconnect(this);
+            return;
+        }
+        restoringPhone = true;
+        java.util.List<ViewingWindow> apps = new java.util.ArrayList<>(replacedWindows);
+        apps.addAll(windows.values());
+        Bridge.restorePhone(this, apps, connected -> {
+            restoringPhone = false;
+            if (connected) finishAndRemoveTask();
+            else DarkPhoneService.reconnect(this);
+        });
+    }
+
+    @Override public void onDisplayRemoved(int id) {
+        if (id != getIntent().getIntExtra(Session.DISPLAY, -1)) return;
+        Session.report(this, "Glasses disconnected.");
+        returnToPhone();
+    }
+
     @Override protected void onDestroy() {
+        DarkPhoneService.leave(this);
         for (ViewingWindow w : windows.values()) if (w.pane!=null) w.pane.end();
         Bridge.endKeyboard(this);
         CurveService.leave(this);

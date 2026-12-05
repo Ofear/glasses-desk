@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ResolveInfo;
 import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
 import android.os.Handler;
@@ -39,10 +40,19 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
     private View touchGuard;
     private WindowTools tools;
     private PhoneBatteryBadge battery;
+    private boolean reconnecting;
+    private LocalAdbPorts wakeConnection;
+
+    private boolean phoneReady() {
+        return getSystemService(PowerManager.class).isInteractive()
+                && !getSystemService(KeyguardManager.class).isKeyguardLocked();
+    }
 
     private void updateTools() {
-        if (tools != null) tools.bind(shade == null && !CurveService.waitingForConsent() ? stage : null);
-        if (battery != null) battery.bind(CurveService.waitingForConsent() ? null : stage);
+        boolean show = phoneReady() && stage != null && stage.stageVisible
+                && !stage.returningToPhone() && !CurveService.waitingForConsent();
+        if (tools != null) tools.bind(show && shade == null ? stage : null);
+        if (battery != null) battery.bind(show ? stage : null);
     }
 
     static void curveRequestChanged() {
@@ -70,22 +80,38 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
         @Override public void onClicked(AccessibilityButtonController controller) {
             if (shade != null) { stopShade(); return; }
             refresh();
-            if (displayId <= 0 || !Bridge.connected()) {
+            if (stage == null || !stage.stageVisible || stage.returningToPhone()
+                    || displayId <= 0 || !Bridge.connected()) {
                 Toast.makeText(DarkPhoneService.this, "Connect your glasses and open glasses home first.",
                         Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (getSystemService(PowerManager.class).isInteractive()
-                    && !getSystemService(KeyguardManager.class).isKeyguardLocked()) startShade();
+            if (phoneReady()) startShade();
         }
     };
-    private final BroadcastReceiver sleep = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { stopShade(); }
+    private final BroadcastReceiver phonePower = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+                stopShade();
+                return;
+            }
+            refresh();
+            updateTools();
+            reconnectAfterWake();
+        }
     };
 
     static void enter(MovieWindow owner) {
         stage = owner;
         if (service != null) { service.refresh(); service.updateTools(); }
+    }
+
+    static void pause(MovieWindow owner) {
+        if (stage == owner && service != null) service.stopShade();
+    }
+
+    static void reconnect(MovieWindow owner) {
+        if (stage == owner && service != null) service.reconnectAfterWake();
     }
 
     static void leave(MovieWindow owner) {
@@ -102,8 +128,49 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
         updateTools();
         getAccessibilityButtonController().registerAccessibilityButtonCallback(shortcut, handler);
         getSystemService(DisplayManager.class).registerDisplayListener(this, handler);
-        registerReceiver(sleep, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        IntentFilter power = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        power.addAction(Intent.ACTION_SCREEN_ON);
+        power.addAction(Intent.ACTION_USER_PRESENT);
+        registerReceiver(phonePower, power);
         refresh();
+    }
+
+    void reconnectAfterWake() {
+        MovieWindow owner = stage;
+        if (!phoneReady() || owner == null || reconnecting || !PairIdentity.saved(this)) return;
+        if (!owner.stageVisible && !owner.sessionActive() && !owner.returningToPhone()) return;
+        if (Bridge.connected()) {
+            if (owner.returningToPhone()) owner.finishPhoneReturn();
+            return;
+        }
+        reconnecting = true;
+        int port = Session.prefs(this).getInt("wirelessPort", 0);
+        if (port == 0) discoverAfterWake(port);
+        else Bridge.connect(this, port, ok -> {
+            if (ok || service != this || !phoneReady() || stage == null) {
+                reconnecting = false;
+                if (ok && service == this) connectionRestored();
+            }
+            else discoverAfterWake(port);
+        });
+    }
+
+    private void discoverAfterWake(int failedPort) {
+        wakeConnection = new LocalAdbPorts(this, LocalAdbPorts.CONNECT, failedPort, found -> {
+            reconnecting = false;
+            wakeConnection = null;
+            if (found > 0) {
+                Session.prefs(this).edit().putInt("wirelessPort", found).apply();
+                connectionRestored();
+            }
+        });
+        wakeConnection.start();
+    }
+
+    private void connectionRestored() {
+        if (stage == null || !phoneReady()) return;
+        if (stage.returningToPhone()) stage.finishPhoneReturn();
+        else Bridge.resumeKeyboard(stage);
     }
 
     private void refresh() {
@@ -228,7 +295,17 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
     @Override public void onDisplayAdded(int id) { refresh(); }
     @Override public void onDisplayRemoved(int id) { refresh(); }
     @Override public void onDisplayChanged(int id) { refresh(); }
-    @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (stage == null || event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                || event.getPackageName() == null || event.getClassName() == null || !phoneReady()) return;
+        if (android.os.Build.VERSION.SDK_INT >= 33 && event.getDisplayId() != Display.DEFAULT_DISPLAY) return;
+        ResolveInfo home = getPackageManager().resolveActivity(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
+        if (home == null || !home.activityInfo.packageName.contentEquals(event.getPackageName())) return;
+        String actualClass = home.activityInfo.targetActivity == null
+                ? home.activityInfo.name : home.activityInfo.targetActivity;
+        if (actualClass.contentEquals(event.getClassName())) stage.returnToPhone();
+    }
     @Override public void onInterrupt() { stopShade(); }
     @Override public void onDestroy() {
         if (tools != null) { tools.clear(); tools = null; }
@@ -237,9 +314,10 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
         if (service == this) {
             getAccessibilityButtonController().unregisterAccessibilityButtonCallback(shortcut);
             service = null;
-            unregisterReceiver(sleep);
+            unregisterReceiver(phonePower);
             getSystemService(DisplayManager.class).unregisterDisplayListener(this);
         }
+        if (wakeConnection != null) wakeConnection.close();
         super.onDestroy();
     }
 }

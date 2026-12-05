@@ -66,7 +66,7 @@ public final class TaskControl {
             boolean focused = info.getField("isFocused").getBoolean(t);
             if ("focus".equals(op) && focused) target = t;
             else if ((id <= 0 ? focused : t.taskId == id) && owned(t, pkg, uid)
-                    && ("raise".equals(op) || "exists".equals(op) || focused)) target = t;
+                    && ("raise".equals(op) || "exists".equals(op) || "restore".equals(op) || focused)) target = t;
         }
         return session ? target : null;
     }
@@ -154,6 +154,19 @@ public final class TaskControl {
         organizer.getMethod("applyTransaction",changes).invoke(organizer.getConstructor().newInstance(),edit);
     }
 
+    void restorePhone(String pkg, int uid, int id) throws Exception {
+        RunningTaskInfo task = displayTask(pkg, uid, id, 0);
+        if (task == null) return;
+        int mode = (int)info.getMethod("getWindowingMode").invoke(task);
+        if (mode != 1 && mode != 6) return;
+        Object handle = info.getField("token").get(task);
+        Object edit = changes.getConstructor().newInstance();
+        changes.getMethod("setWindowingMode", token, int.class).invoke(edit, handle, 1);
+        changes.getMethod("setBounds", token, Rect.class).invoke(edit, handle, null);
+        changes.getMethod("reorder", token, boolean.class).invoke(edit, handle, false);
+        organizer.getMethod("applyTransaction", changes).invoke(organizer.getConstructor().newInstance(), edit);
+    }
+
     private boolean atAppMinimum(RunningTaskInfo target, int picker, Rect wanted, Rect actual) throws Exception {
         if (actual.left != wanted.left || actual.top != wanted.top || actual.equals(wanted)) return false;
         try {
@@ -227,7 +240,8 @@ public final class TaskControl {
         if ("gesture".equals(op) && a.length == 5) { gestures(pkg, uid, id, picker); return; }
         boolean fit = "fit".equals(op), move = "move".equals(op), probe = "focus".equals(op);
         boolean chromeMenu = "chromeMenu".equals(op) && "com.android.chrome".equals(pkg);
-        if (!(fit || move || probe || chromeMenu || "back".equals(op) || "inspect".equals(op) || "playing".equals(op) || "raise".equals(op) || "exists".equals(op) || "lower".equals(op) || "close".equals(op))) return;
+        boolean restore = "restore".equals(op) && id > 0 && id != picker;
+        if (!(fit || move || probe || chromeMenu || restore || "back".equals(op) || "inspect".equals(op) || "playing".equals(op) || "raise".equals(op) || "exists".equals(op) || "lower".equals(op) || "close".equals(op))) return;
         Rect box = null;
         if (fit || move) {
             if (a.length != 9) return;
@@ -236,6 +250,7 @@ public final class TaskControl {
         }
         long end = SystemClock.elapsedRealtime() + (fit ? 7200 : move ? 1500 : 0);
         long nextResize = 0;
+        int resizedTask = -1;
         do {
             RunningTaskInfo target = targetFor(op, pkg, uid, id, picker);
             if (target != null) {
@@ -248,6 +263,11 @@ public final class TaskControl {
                     return;
                 }
                 if (box == null) {
+                    if (restore) {
+                        restorePhone(pkg, uid, id);
+                        System.out.println("OK");
+                        return;
+                    }
                     if ("playing".equals(op)) {
                         if (TaskPlayback.active(pkg,uid)) System.out.println("PLAYING");
                         return;
@@ -296,6 +316,10 @@ public final class TaskControl {
                     }
                 }
                 if (SystemClock.elapsedRealtime() >= nextResize) {
+                    if (fit) {
+                        resizedTask = target.taskId;
+                        id = resizedTask;
+                    }
                     if ((int)info.getMethod("getWindowingMode").invoke(target) != 6)
                         change(target, op, box);
                     manager.getMethod("resizeTask", int.class, Rect.class).invoke(tasks, target.taskId, box);
@@ -316,6 +340,7 @@ public final class TaskControl {
             if (!fit && !move) return;
             SystemClock.sleep(120);
         } while (SystemClock.elapsedRealtime() < end);
+        if (resizedTask > 0) System.out.println("TASK " + resizedTask);
     }
 
     public static void main(String[] args) {

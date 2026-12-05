@@ -115,6 +115,7 @@ final class WindowTools {
             }
             long remaining = touched + IDLE_MS - SystemClock.uptimeMillis();
             if (item == null || item.minimized || remaining <= 0) {
+                if (!Bridge.connected()) service.reconnectAfterWake();
                 if (!pendingOpenTouch || remaining <= 0) hideBar();
                 return;
             }

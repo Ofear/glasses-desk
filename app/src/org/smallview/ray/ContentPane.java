@@ -69,6 +69,12 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
     }
 
     private Bundle exchange(String method, Bundle extras) {
+        if ("content.frame".equals(method)) {
+            Bundle frame = new Bundle();
+            frame.putParcelable("frame", new Rect(item.bounds));
+            frame.putBoolean("returnFullscreen", owner.returningToPhone());
+            return frame;
+        }
         if (ended || surface == null || !owner.sessionActive() || item.pane != this) return null;
         Bundle result = new Bundle();
         if ("content.surface".equals(method)) {
@@ -83,8 +89,6 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
             result.putInt("width", size[0]);
             result.putInt("height", size[1]);
             result.putInt("density", density);
-        } else if ("content.frame".equals(method)) {
-            result.putParcelable("frame", new Rect(item.bounds));
         } else if ("content.gone".equals(method)) {
             guestGone = true;
         } else if ("content.allowed".equals(method) && extras != null) {
@@ -293,8 +297,11 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
         if (ended) return;
         ended = true;
         removeCallbacks(settleSize);
-        pending.remove(key, this);
-        command(WindowDisplay.RETURN, p -> item.bounds.writeToParcel(p, 0));
+        if (!started || !owner.returningToPhone()) pending.remove(key, this);
+        command(WindowDisplay.RETURN, p -> {
+            item.bounds.writeToParcel(p, 0);
+            p.writeBoolean(owner.returningToPhone());
+        });
         owner.removePane(this);
     }
 
@@ -313,6 +320,7 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
 
     void disconnected() {
         if (ended) {
+            pending.remove(key, this);
             item.returningToPhone = false;
             if (afterReturn != null && owner.sessionActive()) afterReturn.run();
             afterReturn = null;
