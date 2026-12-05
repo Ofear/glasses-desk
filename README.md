@@ -6,9 +6,9 @@ Move, resize, and curve Android app windows on AR glasses.
 
 ## See Glasses Desk in use
 
-![Curved preview of Reddit and Crunchyroll on Android](website/assets/reddit-crunchyroll-curve.webp)
+![Curve illustration using a screenshot of Reddit and Crunchyroll](website/assets/reddit-crunchyroll-curve.webp)
 
-Curved preview made from an Android screenshot.
+The image shows the shape of the curve. Protected video stays flat.
 
 <details>
 <summary>Phone screen and moving preview</summary>
