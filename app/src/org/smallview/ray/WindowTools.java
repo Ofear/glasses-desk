@@ -440,7 +440,8 @@ final class WindowTools {
             editor.addView(curves,row);
         } else {
             TextView hint = new TextView(service);
-            hint.setText("Drag to move  ·  Pinch to resize  ·  Pull an edge to change shape");
+            hint.setText(CurveScene.protectedApp(target.pkg) ? "Protected video stays flat."
+                    : "Drag to move  ·  Pinch to resize  ·  Pull an edge to change shape");
             hint.setTextColor(service.getColor(R.color.home_text));
             hint.setTextSize(12);
             hint.setGravity(Gravity.CENTER);

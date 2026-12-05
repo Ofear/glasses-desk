@@ -277,7 +277,7 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
         showControl(darkRow, enabled);
         detail(darkRow, enabled ? "Window tools on · Manage shortcut" : "Turn on move, close and dark mode");
         detail(batteryRow,prefs.getBoolean(PhoneBatteryBadge.ENABLED,false)
-                ? (enabled ? "On · Top right in the glasses" : "On · Turn on window controls first")
+                ? (enabled ? "On · Set position and opacity" : "On · Turn on window controls first")
                 : "Off · Show a small battery percent");
     }
 

@@ -43,7 +43,7 @@ Swipe the icons left or right to change page. The left menu has All apps, Recent
 
 ## Show the phone battery
 
-On the Glasses Desk home page, tap **Phone battery**. Turn on **Show phone battery** and set **Opacity** to choose how clear it looks. Tap **Done**. A small percent appears in the top right in glasses home and while you use apps. It is red up to 15%, orange up to 30%, yellow up to 50% and green above 50%. The choice is off at first.
+On the Glasses Desk home page, tap **Phone battery**. Turn on **Show phone battery** and set **Opacity** to choose how clear it looks. Tap or drag in the preview to move the percent. You can also use **Left to right** and **Top to bottom**. Tap **Done** to save. **Reset position** puts it back in the top right. The percent is red up to 15%, orange up to 30%, yellow up to 50% and green above 50%. The choice is off at first.
 
 ## Curve a window
 

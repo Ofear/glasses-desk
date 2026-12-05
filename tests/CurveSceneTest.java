@@ -74,6 +74,10 @@ public final class CurveSceneTest {
         String battery = toolbar.replace(CurveScene.CONTROLS_TITLE,CurveScene.BATTERY_TITLE);
         CurveScene.Frame withBattery = read(battery + left + right,APPS,SIDES);
         check(withBattery.panes.equals(both) && withBattery.battery.equals(new CurveScene.Pane(100,8,270,38,0)));
+        String movedBattery = battery.replace("[100,8][270,38]", "[260,85][308,111]");
+        CurveScene.Frame withMovedBattery = read(movedBattery + left + right,APPS,SIDES);
+        check(withMovedBattery.panes.equals(both)
+                && withMovedBattery.battery.equals(new CurveScene.Pane(260,85,308,111,0)));
         check(read(battery.replace("10209","10210") + left + right,APPS,SIDES)
                 .panes.equals(List.of(both.get(1))));
         check(read(toolbar.replace("ty=ACCESSIBILITY_OVERLAY}", "ty=ACCESSIBILITY_OVERLAY}\n fl=SECURE")

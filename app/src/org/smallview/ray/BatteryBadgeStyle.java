@@ -3,6 +3,8 @@ package org.smallview.ray;
 final class BatteryBadgeStyle {
     static final int MIN_OPACITY = 35;
     static final int DEFAULT_OPACITY = 70;
+    static final int DEFAULT_HORIZONTAL = 100;
+    static final int DEFAULT_VERTICAL = 0;
 
     private BatteryBadgeStyle() {}
 
@@ -15,5 +17,22 @@ final class BatteryBadgeStyle {
 
     static int opacity(int percent) {
         return Math.max(MIN_OPACITY, Math.min(100, percent));
+    }
+
+    static int position(int percent) {
+        return Math.max(0, Math.min(100, percent));
+    }
+
+    static int offset(int span, int badgeSize, int startInset, int endInset, int percent) {
+        int available = Math.max(0, span - badgeSize);
+        int start = Math.min(available, startInset);
+        int end = Math.max(start, available - endInset);
+        return start + Math.round((end - start) * (position(percent) / 100f));
+    }
+
+    static int positionAt(float pointer, int span, int badgeSize, int inset) {
+        int start = offset(span, badgeSize, inset, inset, 0);
+        int end = offset(span, badgeSize, inset, inset, 100);
+        return position(Math.round((pointer - badgeSize / 2f - start) * 100 / Math.max(1, end - start)));
     }
 }

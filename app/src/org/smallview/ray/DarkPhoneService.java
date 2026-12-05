@@ -59,6 +59,10 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
         if (service != null) service.updateTools();
     }
 
+    static void batterySettingsChanged() {
+        if (service != null) service.updateTools();
+    }
+
     static void windowReady(MovieWindow owner) {
         if (service != null && service.tools != null) service.tools.windowReady(owner);
     }
@@ -294,7 +298,10 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
 
     @Override public void onDisplayAdded(int id) { refresh(); }
     @Override public void onDisplayRemoved(int id) { refresh(); }
-    @Override public void onDisplayChanged(int id) { refresh(); }
+    @Override public void onDisplayChanged(int id) {
+        refresh();
+        if (id == Display.DEFAULT_DISPLAY && battery != null) battery.reposition();
+    }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         if (stage == null || event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || event.getPackageName() == null || event.getClassName() == null || !phoneReady()) return;
