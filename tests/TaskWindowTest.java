@@ -15,11 +15,19 @@ public final class TaskWindowTest {
 
     private static void focusForToolbar() {
         TaskWindow app = TaskWindow.read(EXTERNAL + PHONE, "", -1);
-        if (app.task != 74 || !app.focusedPackage.equals(app.windowPackage)) throw new AssertionError();
+        check(app.toolbarTask(null) == 74, "normal title resolves the native menu");
+        String title = PHONE.replace("u0 org.example/org.example.Player", "u0 Player/PlaybackSurface");
+        TaskWindow custom = TaskWindow.read(title, "", -1);
+        check("Player".equals(custom.windowPackage), "a custom title can look like a package");
+        check(custom.toolbarTask(null) == -1, "a title alone cannot claim another app's focus");
+        check(custom.toolbarTask(PLAYER) == 74, "use the window's real owner when its title has a slash");
+        check(custom.toolbarTask(PLAYER.replace("package=org.example", "package=com.android.systemui")) == -1,
+                "an unrelated overlay cannot open the player menu");
+        check(custom.toolbarTask(PLAYER.replace("Window{3f91", "Window{f15")) == -1,
+                "an older window from the same app cannot claim focus");
         String shade = PHONE.replace("u0 org.example/org.example.Player", "u0 NotificationShade");
-        TaskWindow custom = TaskWindow.read(shade, "", -1);
-        if (custom.windowPackage != null || custom.ownsFocusedTitle(PLAYER.replace("package=org.example", "package=com.android.systemui"))
-                || !custom.ownsFocusedTitle(PLAYER)) throw new AssertionError();
+        TaskWindow plain = TaskWindow.read(shade, "", -1);
+        check(plain.windowPackage == null && plain.toolbarTask(PLAYER) == 74, "titles without a slash still work");
     }
 
     public static void main(String[] args) {

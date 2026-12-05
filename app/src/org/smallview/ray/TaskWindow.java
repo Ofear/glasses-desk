@@ -27,6 +27,11 @@ final class TaskWindow {
     int task = -1;
     int[] frame;
 
+    int toolbarTask(String owners) {
+        if (window == null || focusedPackage == null) return -1;
+        return focusedPackage.equals(windowPackage) || ownsFocusedTitle(owners) ? task : -1;
+    }
+
     boolean ownsFocusedTitle(String windows) {
         if (windows == null || window == null || focusedPackage == null) return false;
         boolean match = false;

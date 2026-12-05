@@ -336,12 +336,12 @@ final class Bridge {
                         focused = state.task;
                         focusedPackage = state.focusedPackage;
                     } else if (state.window != null && state.focusedPackage != null) {
-                        boolean sameApp = state.focusedPackage.equals(state.windowPackage);
-                        if (!sameApp && state.windowPackage == null) {
+                        focused = state.toolbarTask(null);
+                        if (focused < 0) {
                             String windows = read("dumpsys -t 1 window windows | grep -E 'Window #[0-9]+ Window|mOwnerUid='");
-                            sameApp = state.ownsFocusedTitle(windows);
+                            focused = state.toolbarTask(windows);
                         }
-                        if (sameApp) { focused = state.task; focusedPackage = state.focusedPackage; }
+                        if (focused >= 0) focusedPackage = state.focusedPackage;
                     } else if (!dump.contains("mFocusedApp=") || !dump.contains("Display: mDisplayId=0")) {
                         String value = taskCommand(owner, "focus", "none", 0, 0, null);
                         if (value.matches("FOCUS [0-9]+")) focused = Integer.parseInt(value.substring(6));

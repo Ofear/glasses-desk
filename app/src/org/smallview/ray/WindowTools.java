@@ -178,7 +178,7 @@ final class WindowTools {
                     android.widget.Toast.makeText(service, "Tap the app first, then tap Back.", 0).show();
             });
         });
-        layout = params(Math.min(stage.canvasWidth(), dp(408)), dp(42));
+        layout = params(1, dp(42));
         layout.setTitle(CurveScene.CONTROLS_TITLE);
         place(item.bounds);
         wm.addView(bar, layout);
@@ -263,7 +263,8 @@ final class WindowTools {
     private View icon(LinearLayout row, int resource, String label, boolean selected, Runnable action) {
         android.widget.ImageButton button = new android.widget.ImageButton(service);
         button.setImageResource(resource);
-        button.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        button.setScaleType(row == bar ? android.widget.ImageView.ScaleType.CENTER_INSIDE
+                : android.widget.ImageView.ScaleType.CENTER);
         button.setImageTintList(android.content.res.ColorStateList.valueOf(
                 service.getColor(selected ? R.color.home_panel : R.color.home_text)));
         android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
@@ -282,7 +283,12 @@ final class WindowTools {
     }
 
     private void place(Rect box) {
-        layout.x = Math.max(0, Math.min(stage.canvasWidth() - layout.width, box.centerX() - layout.width / 2));
+        int canvasWidth = stage.canvasWidth();
+        int left = Math.max(0, Math.min(box.left, canvasWidth - 1));
+        int right = Math.min(box.right, canvasWidth);
+        int visibleWidth = Math.max(1, right - left);
+        layout.width = Math.min(visibleWidth, dp(408));
+        layout.x = left + (visibleWidth - layout.width) / 2;
         layout.y = Math.max(0, box.top - layout.height);
         CurveService.controlsChanged(stage,new CurveScene.Pane(layout.x,layout.y,
                 layout.x+layout.width,layout.y+layout.height,0));
