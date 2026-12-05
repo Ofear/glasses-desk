@@ -110,7 +110,7 @@ h1 em { color: var(--accent); font-style: normal; }
   position: absolute;
   top: 48%;
   left: 50%;
-  width: 88%;
+  width: 84%;
   transform: translate(-50%, -50%);
   filter: drop-shadow(0 24px 30px #05030e93);
 }
