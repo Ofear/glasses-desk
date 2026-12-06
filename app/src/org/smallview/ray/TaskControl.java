@@ -66,7 +66,7 @@ public final class TaskControl {
             boolean focused = info.getField("isFocused").getBoolean(t);
             if ("focus".equals(op) && focused) target = t;
             else if ((id <= 0 ? focused : t.taskId == id) && owned(t, pkg, uid)
-                    && ("raise".equals(op) || "exists".equals(op) || "restore".equals(op) || focused)) target = t;
+                    && ("raise".equals(op) || "exists".equals(op) || focused)) target = t;
         }
         return session ? target : null;
     }
@@ -178,6 +178,44 @@ public final class TaskControl {
         organizer.getMethod("applyTransaction", changes).invoke(organizer.getConstructor().newInstance(), edit);
     }
 
+    int modeOnDisplay(String pkg, int uid, int id, int display) throws Exception {
+        RunningTaskInfo task = displayTask(pkg, uid, id, display);
+        return task == null ? -1 : (int)info.getMethod("getWindowingMode").invoke(task);
+    }
+
+    private boolean restoredOnPhone(String pkg, int uid, int id) throws Exception {
+        for (RunningTaskInfo task : list()) {
+            if (task.taskId == id && owned(task, pkg, uid)) {
+                return phone(task) && (int)info.getMethod("getWindowingMode").invoke(task) != 6;
+            }
+        }
+        return true;
+    }
+
+    private void reportFreeformTasks(String pkg, int uid, int picker) throws Exception {
+        List<RunningTaskInfo> current = list();
+        if (!current.stream().anyMatch(t -> t.taskId == picker && t.topActivity != null
+                && MovieWindow.class.getName().equals(t.topActivity.getClassName())
+                && "org.smallview.ray".equals(t.topActivity.getPackageName()))) return;
+        StringBuilder result = new StringBuilder("TASKS");
+        for (RunningTaskInfo task : current) {
+            if (phone(task) && owned(task, pkg, uid) && (int)info.getMethod("getWindowingMode").invoke(task) == 6)
+                result.append(' ').append(task.taskId);
+        }
+        System.out.println(result);
+    }
+
+    private void restoreSessionWindow(String pkg, int uid, int id, int picker) throws Exception {
+        for (RunningTaskInfo task : list()) {
+            if (task.taskId != picker || task.topActivity == null || !phone(task)
+                    || !MovieWindow.class.getName().equals(task.topActivity.getClassName())
+                    || !"org.smallview.ray".equals(task.topActivity.getPackageName())) continue;
+            if (!restoredOnPhone(pkg, uid, id)) restorePhone(pkg, uid, id);
+            if (restoredOnPhone(pkg, uid, id)) System.out.println("OK");
+            return;
+        }
+    }
+
     private boolean atAppMinimum(RunningTaskInfo target, int picker, Rect wanted, Rect actual) throws Exception {
         if (actual.left != wanted.left || actual.top != wanted.top || actual.equals(wanted)) return false;
         try {
@@ -222,7 +260,7 @@ public final class TaskControl {
                     playbackCheck = null;
                 }
                 if (playbackCheck == null && SystemClock.uptimeMillis() >= checkPlaybackAfter) {
-                    playbackCheck = CompletableFuture.supplyAsync(() -> TaskPlayback.active(pkg, uid))
+                    playbackCheck = CompletableFuture.supplyAsync(() -> TaskPlayback.reported(pkg, uid))
                             .exceptionally(failure -> true);
                     checkPlaybackAfter = SystemClock.uptimeMillis() + 1000;
                 }
@@ -248,11 +286,16 @@ public final class TaskControl {
     private void run(String[] a) throws Exception {
         String op = a[0], pkg = a[2];
         int picker = Integer.parseInt(a[1]), uid = Integer.parseInt(a[3]), id = Integer.parseInt(a[4]);
+        if ("freeformTasks".equals(op)) { reportFreeformTasks(pkg, uid, picker); return; }
         if ("gesture".equals(op) && a.length == 5) { gestures(pkg, uid, id, picker); return; }
         boolean fit = "fit".equals(op), move = "move".equals(op), probe = "focus".equals(op);
         boolean chromeMenu = "chromeMenu".equals(op) && "com.android.chrome".equals(pkg);
         boolean restore = "restore".equals(op) && id > 0 && id != picker;
-        if (!(fit || move || probe || chromeMenu || restore || "back".equals(op) || "inspect".equals(op) || "playing".equals(op) || "raise".equals(op) || "exists".equals(op) || "lower".equals(op) || "close".equals(op))) return;
+        if (restore) {
+            restoreSessionWindow(pkg, uid, id, picker);
+            return;
+        }
+        if (!(fit || move || probe || chromeMenu || "back".equals(op) || "inspect".equals(op) || "playing".equals(op) || "raise".equals(op) || "exists".equals(op) || "lower".equals(op) || "close".equals(op))) return;
         Rect box = null;
         if (fit || move) {
             if (a.length != 9) return;
@@ -274,13 +317,8 @@ public final class TaskControl {
                     return;
                 }
                 if (box == null) {
-                    if (restore) {
-                        restorePhone(pkg, uid, id);
-                        System.out.println("OK");
-                        return;
-                    }
                     if ("playing".equals(op)) {
-                        if (TaskPlayback.active(pkg,uid)) System.out.println("PLAYING");
+                        if (TaskPlayback.reported(pkg,uid)) System.out.println("PLAYING");
                         return;
                     }
                     if ("inspect".equals(op)) {

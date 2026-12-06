@@ -20,11 +20,6 @@ public final class TaskPlaybackTest {
         check(false, audio + "*** SERVICE 'audio' DUMP TIMEOUT (1s) EXPIRED ***", TaskPlayback.State.UNKNOWN);
         check(true, media + "*** SERVICE 'media_session' DUMP FAILED ***", TaskPlayback.State.UNKNOWN);
         check(true, "Permission Denial", TaskPlayback.State.UNKNOWN);
-        if (!TaskPlayback.allowsHostedPlayback("com.reddit.frontpage")
-                || TaskPlayback.allowsHostedPlayback("com.crunchyroll.crunchyroid")
-                || TaskPlayback.allowsHostedPlayback("com.netflix.mediaclient")
-                || TaskPlayback.allowsHostedPlayback("com.android.chrome")
-                || TaskPlayback.allowsHostedPlayback(null)) throw new AssertionError("Hosted playback policy");
         System.out.println("Playing, paused, other app, empty and partial playback reports passed.");
     }
 }

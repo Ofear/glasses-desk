@@ -27,14 +27,14 @@ public final class CurveSceneTest {
         check(read(left.replace("mDisplayId=0","mDisplayId=1"),APPS,SIDES).panes.isEmpty());
         check(read(left.replace("left.app","someone.else"),APPS,SIDES).panes.isEmpty());
         check(read(left + right.replace("HARDWARE_ACCELERATED","SECURE"),APPS,SIDES).needsNative);
-        check(read(left + right.replace("right.app","com.netflix.mediaclient"),APPS,SIDES).needsNative);
-        String crunchyroll = window("com.crunchyroll.crunchyroid",12,"[620,12][1200,420]","HARDWARE_ACCELERATED");
-        CurveScene.Frame curveNextToCrunchyroll = read(left + crunchyroll,APPS,SIDES);
-        check(curveNextToCrunchyroll.needsNative && curveNextToCrunchyroll.panes.isEmpty());
-        CurveScene.Frame crunchyrollInFront = read(crunchyroll + left,APPS,SIDES);
-        check(crunchyrollInFront.needsNative && crunchyrollInFront.panes.isEmpty());
-        CurveScene.Frame crunchyrollHidden = read(crunchyroll.replace("isVisible=true","isVisible=false") + left,APPS,SIDES);
-        check(!crunchyrollHidden.needsNative && crunchyrollHidden.panes.equals(List.of(both.get(0))));
+        check(read(left + right.replace("HARDWARE_ACCELERATED","81812100"),APPS,SIDES).needsNative);
+        String player = window("another.player",12,"[620,12][1200,420]","SECURE");
+        CurveScene.Frame curveNextToPlayer = read(left + player,APPS,SIDES);
+        check(curveNextToPlayer.needsNative && curveNextToPlayer.panes.isEmpty());
+        CurveScene.Frame playerInFront = read(player + left,APPS,SIDES);
+        check(playerInFront.needsNative && playerInFront.panes.isEmpty());
+        CurveScene.Frame playerHidden = read(player.replace("isVisible=true","isVisible=false") + left,APPS,SIDES);
+        check(!playerHidden.needsNative && playerHidden.panes.equals(List.of(both.get(0))));
         String tall = left.replace("[10,12][310,218]", "[400,70][790,1010]")
                 .replace("Frames: frame=", "mFrame=").replace("isVisible=true","isOnScreen=true");
         check(read(tall,APPS,SIDES).panes.equals(List.of(new CurveScene.Pane(400,70,790,1010,-1))));
@@ -86,6 +86,6 @@ public final class CurveSceneTest {
                 APPS, SIDES);
         check(secureBehindToolbar.needsNative && secureBehindToolbar.panes.isEmpty());
         System.out.println("Top menu keeps both curves, and foreign windows and secure flags still block.");
-        System.out.println("Two app curves, Flat, actual bounds, foreground cover, secure flags, Netflix and Crunchyroll passed.");
+        System.out.println("Two app curves, Flat, actual bounds, foreground cover, and both secure flag formats passed.");
     }
 }

@@ -287,9 +287,11 @@ final class WindowTools {
         int left = Math.max(0, Math.min(box.left, canvasWidth - 1));
         int right = Math.min(box.right, canvasWidth);
         int visibleWidth = Math.max(1, right - left);
-        layout.width = Math.min(visibleWidth, dp(408));
-        layout.x = left + (visibleWidth - layout.width) / 2;
         layout.y = Math.max(0, box.top - layout.height);
+        int clearEdge = Math.min(layout.height, Math.max(0, (visibleWidth - bar.getChildCount() * dp(48)) / 2));
+        int width = layout.y + layout.height > box.top ? visibleWidth - 2 * clearEdge : visibleWidth;
+        layout.width = Math.min(width, dp(408));
+        layout.x = left + (visibleWidth - layout.width) / 2;
         CurveService.controlsChanged(stage,new CurveScene.Pane(layout.x,layout.y,
                 layout.x+layout.width,layout.y+layout.height,0));
     }
@@ -372,9 +374,8 @@ final class WindowTools {
         text.setText(sizeLabel(saved));
         settings.addView(text);
         android.widget.SeekBar slider = new android.widget.SeekBar(service);
-        slider.setContentDescription(sizeName() + " size for this app");
-        if (CurveScene.protectedApp(target.pkg))
-            slider.setTooltipText("Sets menu size. A change during playback waits until the video stops.");
+        slider.setContentDescription("Text size for this app");
+        slider.setTooltipText("Text changes may wait for a video to stop.");
         slider.setMax(110);
         slider.setProgress(saved - 40);
         settings.addView(slider, new LinearLayout.LayoutParams(dp(110), -1));
@@ -426,7 +427,7 @@ final class WindowTools {
             });
         }
         editor.addView(settings, settingsBox);
-        if (CurveService.supported(service,target.pkg)) {
+        if (CurveService.supported()) {
             LinearLayout curves = new LinearLayout(service);
             curves.setBackgroundResource(R.drawable.home_card);
             for (int side : new int[]{-1, 0, 1}) {
@@ -446,8 +447,7 @@ final class WindowTools {
             editor.addView(curves,row);
         } else {
             TextView hint = new TextView(service);
-            hint.setText(CurveScene.protectedApp(target.pkg) ? "Protected video stays flat."
-                    : "Drag to move  ·  Pinch to resize  ·  Pull an edge to change shape");
+            hint.setText("Drag to move  ·  Pinch to resize  ·  Pull an edge to change shape");
             hint.setTextColor(service.getColor(R.color.home_text));
             hint.setTextSize(12);
             hint.setGravity(Gravity.CENTER);
@@ -464,21 +464,26 @@ final class WindowTools {
 
     }
 
-    private String sizeName() {
-        return target != null && CurveScene.protectedApp(target.pkg) ? "Menu" : "Text";
-    }
-
     private String sizeLabel(int percent) {
-        return sizeName() + " " + percent + "%";
+        return "Text " + percent + "%";
     }
 
     private final Runnable applyText = () -> {
         if (stage == null || target == null) return;
-        boolean chrome = ChromeZoom.usesWindowSize(target.pkg,android.os.Build.VERSION.SDK_INT);
-        if (target.pane != null || (android.os.Build.VERSION.SDK_INT >= 33 && !CurveScene.protectedApp(target.pkg)
-                && (chrome || CurveService.setting(stage,target.pkg) == 0))) {
-            stage.contentSize(target,WindowLayout.text(stage,target.pkg));
-        } else Bridge.changeText(stage,target);
+        MovieWindow owner = stage;
+        ViewingWindow app = target;
+        int percent = WindowLayout.text(owner,app.pkg);
+        boolean chrome = ChromeZoom.usesWindowSize(app.pkg,android.os.Build.VERSION.SDK_INT);
+        if (app.pane != null) {
+            owner.contentSize(app,percent);
+        } else if (android.os.Build.VERSION.SDK_INT >= 33 && (chrome || CurveService.setting(owner,app.pkg) == 0)) {
+            Bridge.windowProtection(app, protection -> {
+                if (!owner.sessionActive() || owner.windowById(app.id) != app
+                        || WindowLayout.text(owner,app.pkg) != percent) return;
+                if (protection == WindowProtection.State.CLEAR) owner.contentSize(app,percent);
+                else Bridge.changeText(owner,app);
+            });
+        } else Bridge.changeText(owner,app);
     };
 
     private void followAppFrame(ArrangePad activePad, ViewingWindow app) {

@@ -12,6 +12,14 @@ final class TaskWindow {
     private static final Pattern UID = Pattern.compile("mOwnerUid=(\\d+)\\b");
     private static final Pattern FRAME = Pattern.compile("\\b(?:frame|mFrame)=\\[(-?\\d+),(-?\\d+)\\]\\[(-?\\d+),(-?\\d+)\\]");
 
+    static java.util.Set<Integer> freeformTaskIds(String result) {
+        if (!result.matches("TASKS(?: [1-9][0-9]{0,8})*")) return null;
+        java.util.Set<Integer> ids = new java.util.LinkedHashSet<>();
+        if (result.length() > 5)
+            for (String id : result.substring(6).split(" ")) ids.add(Integer.parseInt(id));
+        return ids;
+    }
+
     private static final Pattern WINDOW_PACKAGE = Pattern.compile("\\bu[0-9]+\\s+([^/\\s}]+)/");
     String windowPackage;
     String focusedPackage;
@@ -26,6 +34,12 @@ final class TaskWindow {
     }
     int task = -1;
     int[] frame;
+
+    boolean isFocusedActivity(String pkg, String cls, String windows) {
+        if (window == null || !pkg.equals(focusedPackage) || focusedClass == null) return false;
+        String currentClass = focusedClass.startsWith(".") ? pkg + focusedClass : focusedClass;
+        return cls.equals(currentClass) && (pkg.equals(windowPackage) || ownsFocusedTitle(windows));
+    }
 
     int toolbarTask(String owners) {
         if (window == null || focusedPackage == null) return -1;

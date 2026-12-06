@@ -29,13 +29,14 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
     private volatile Surface surface;
     private volatile int[] pixels;
     private volatile int density;
-    private boolean started, ended, ready, guestGone;
+    private boolean started, ended, ready, guestGone, protectedContent;
     private int sentWidth, sentHeight, sentDensity;
     private int percent;
     private final Rect browserReference;
     private int curve;
     private boolean ownCurve;
     private Runnable afterReturn;
+    private java.util.function.IntConsumer hostRefused;
     private final Runnable settleSize = this::applyWindowSize;
 
     ContentPane(MovieWindow owner, ViewingWindow item, int percent) {
@@ -89,6 +90,8 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
             result.putInt("width", size[0]);
             result.putInt("height", size[1]);
             result.putInt("density", density);
+        } else if ("content.protected".equals(method)) {
+            protectedContent = true;
         } else if ("content.gone".equals(method)) {
             guestGone = true;
         } else if ("content.allowed".equals(method) && extras != null) {
@@ -105,10 +108,12 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
                     () -> {
                         if (ended) return;
                         ready = true;
+                        hostRefused = null;
                         if (ChromeZoom.usesWindowSize(item.pkg,Build.VERSION.SDK_INT)) owner.updatePaneFocus();
                         WindowLayout.whole(owner, item.pkg, true);
                         resize();
                         if (curve != 0) curve(curve);
+                        owner.revealNativeNeighbors(item);
                     });
         } else return null;
         return result;
@@ -318,6 +323,15 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
         if (!started) disconnected();
     }
 
+    void onHostRefused(java.util.function.IntConsumer action) {
+        hostRefused = action;
+    }
+
+    void displayFinished() {
+        disconnected();
+        owner.hostedDisplayFinished();
+    }
+
     void disconnected() {
         if (ended) {
             pending.remove(key, this);
@@ -331,9 +345,14 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
             owner.contentClosed(item);
         } else if (owner.sessionActive()) {
             Bridge.changeText(owner,item);
+            if (!protectedContent && hostRefused != null) {
+                if (curve != 0) hostRefused.accept(curve);
+                return;
+            }
             boolean chrome = ChromeZoom.usesWindowSize(item.pkg,Build.VERSION.SDK_INT);
             String message = "This app uses its normal window size controls.";
-            if (curve != 0) message = "Android could not curve this window. The app stays flat.";
+            if (protectedContent) message = "Protected content uses the flat view.";
+            else if (curve != 0) message = "Android could not curve this window. The app stays flat.";
             else if (chrome) message = "Chrome stays at its normal size for now.";
             android.widget.Toast.makeText(
                             owner,message,android.widget.Toast.LENGTH_SHORT)
@@ -347,6 +366,7 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
         surface = new Surface(texture);
         if (!started) {
             started = true;
+            owner.hostedDisplayStarted();
             Bridge.contentDisplay(this);
         }
     }

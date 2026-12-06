@@ -47,13 +47,13 @@ On the Glasses Desk home page, tap **Phone battery**. Turn on **Show phone batte
 
 ## Curve a window
 
-Connect the glasses and turn DeX off. On Android 13 or later, tap a window, then **Move / resize**. Tap one of the three screen icons at the bottom. From left to right they are **Curve left**, **Flat** and **Curve right**. Purple shows the saved choice. Hold an icon to read its name. The two split-screen icons at the top place the window on the left or right half. Each app saves its own choice. Android asks to share the phone screen when a new curve session starts. The window controls hide while you answer. On the phone, choose **Entire screen** and tap **Start**. The picture goes straight to the connected glasses. Glasses Desk does not record or upload it.
+Connect the glasses and turn DeX off. On Android 13 or later, tap a window, then **Move / resize**. Tap one of the three screen icons at the bottom. From left to right they are **Curve left**, **Flat** and **Curve right**. Purple shows the saved choice. Hold an icon to read its name. The two split-screen icons at the top place the window on the left or right half. Each app saves its own choice. If Android asks to share the phone screen, follow the prompt. The window controls hide while you answer. On the phone, choose **Entire screen** and tap **Start**. The picture goes straight to the connected glasses. Glasses Desk does not record or upload it.
 
 Android can block screenshots while a protected movie plays. A normal Chrome tab can use the Android screenshot buttons.
 
 With screen sharing, the phone picture stays flat. On the glasses, the parts of the phone’s status and navigation bars over a curved window are hidden. The five top buttons stay flat and the window keeps its curve. Use **Curve left** on the left window and **Curve right** on the right. The outside edges look closer. The two inside edges line up when the windows are the same height and line up.
 
-Flat is the default. With Netflix or another protected window open, choose a curve on the other app. For apps that can draw on their own small display, the phone and the glasses show the same curve with normal mirroring. The protected app stays on the normal Android display. Regular Reddit feed videos can play while Reddit stays curved. Opening a protected app ends an active screen sharing session. Pick the curve again in the other app. An Android system sharing indicator also lets you stop the session.
+Flat is the default. The curve choices work while you browse in apps that support curved windows. Glasses Desk checks the visible Android window and the video it is playing. Protected content uses the flat view. In a two-window setup, a regular video can stay curved while protected video next to it stays on the normal Android display. If a protected video starts during screen sharing, the glasses return to the flat view. You can then curve the other app. You can also stop screen sharing from the Android sharing notice.
 
 ## Save or change the size
 
@@ -65,7 +65,7 @@ Tap **Size** in the app list. Drag the top slider to change the picture width. D
 
 On Android 13 or later, tap an app window and open **Move / resize → Text**. In apps that draw on their own small display, 50% draws items half as wide and half as tall as 100% in the same window, up to the drawing limit. This includes text, pictures and buttons. Each app keeps its own setting. To go back to Android’s normal view, open **Move / resize** again and tap **Normal view**.
 
-In Netflix, the same slider is called **Menu**. It sets the size of text and buttons in the native Android window. Shrinking the window also shrinks these controls. If Android reports a video is playing, the app saves your choice and applies it when playback stops. The video stays flat on its normal display. Very large windows can reach Android’s drawing limit before the smallest size.
+For protected content, **Text** sets the size of text and buttons in the normal Android window. If Android reports active playback, Glasses Desk saves your choice and applies it when playback stops. Very large windows can reach Android’s drawing limit before the smallest size.
 
 ## Arrange your windows
 

@@ -19,6 +19,8 @@ The test app marks the video window secure. Its sample is local. No account or n
 
 ## Wake and return to Android Home
 
+Before checking the window menu on a phone, verify that the Glasses Desk accessibility service is enabled and running. Force stop can turn it off while app windows can still open. Use the normal close and reopen path for menu tests. If a test requires Force stop, check and restore Window tools in Android settings before testing the menu again.
+
 Open two apps side by side in Glasses Desk. Use the phone's power button. Wait at least two minutes, then wake and unlock the phone. Tap each app. Check that its menu appears and that both apps keep their window sizes. Repeat with the saved phone link turned off and back on during sleep.
 
 Press Android Home and open each app again from the phone launcher. Check the Android task mode and app bounds. The apps should open at full size. Repeat with Chrome in its own curved window and when unplugging the glasses.
@@ -87,7 +89,7 @@ Use glasses home to open the secure test player. Touch the player, then **Move /
 
 On an Android 13+ test phone with a second display, open a local color-bar video in an ordinary video app. Tap its window and **Move / resize**. The top two screen icons place the window. The bottom three select its shape. Allow Android screen sharing. Capture the second display as flat.png, left.png and right.png. Without pausing the movie, capture a second left frame as left-moving.png. Run `python tests/check_curve_output.py <folder>` to compare the top edges and the moving movie region. Test a phone tap on the player's native Pause button. The phone view stays flat.
 
-Open a second app at the same height. Put the first app on the left with **Curve left**. Put the second app on the right with **Curve right**. Check that the inner edges match and the top menu leaves the curve in place. Check the separate outputs during the Dark phone shortcut. Open the secure fixture and check that the Android screen-sharing session stops. If Android protects only a video surface inside an ordinary app, use Flat and stop the curve session to return to the native mirror.
+Open a second app at the same height. Put the first app on the left with **Curve left**. Put the second app on the right with **Curve right**. Check that the inner edges match and the top menu leaves the curve in place. Check the separate outputs during the Dark phone shortcut. Open the secure fixture and check that the Android screen-sharing session stops. For an app that starts a protected video after its curve is on, check that the video window returns to the normal Android display. Then exit playback and choose a curve again.
 
 ## Resize during playback in 0.15
 
@@ -105,7 +107,7 @@ Use the separate Size check app in the RayNeo Whole Window Size task evidence. I
 
 Use a test player that reports playback to Android. Open its native search screen. At two window sizes, record the outer window and the search field in pixels at 100% and 50%. Run `python3 tests/check_native_menu.py menu.json playback.json` on the recorded values. The field should shrink inside each fixed window. Start a movie, change the slider, and pause. Check that the same running activity keeps its old density during playback and the pending setting takes effect after pause.
 
-With a separate mirrored display, choose a curve on an ordinary app. Cancel Android’s sharing prompt, reopen the window controls and try again. The editor and touch controls must stay hidden while the prompt is open. Accept sharing and run the curve picture check described above. Check Netflix separately on the physical phone. Its menu slider is called **Menu**.
+With a separate mirrored display, choose a curve on an ordinary app. Cancel Android’s sharing prompt, reopen the window controls and try again. The editor and touch controls must stay hidden while the prompt is open. Accept sharing and run the curve picture check described above. On a physical phone, open a streaming app next to an ordinary feed. Check that the streaming app can curve while browsing. Start protected playback and check the flat picture, taps and Glasses Desk menu through the glasses. Play a regular video in the curved feed. End protected playback and check the curve choice again.
 
 ## Measure window movement
 

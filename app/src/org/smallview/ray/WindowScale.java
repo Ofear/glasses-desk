@@ -141,7 +141,7 @@ public final class WindowScale {
         input.start();
         boolean applied = false;
         try {
-            if (requested != density(target) && TaskPlayback.waitBeforeMenuResize(pkg, uid)) {
+            if (requested != density(target) && TaskPlayback.reported(pkg, uid)) {
                 requested = density(target);
                 settleAfter = SystemClock.elapsedRealtime() + 1000;
             }
@@ -176,7 +176,7 @@ public final class WindowScale {
                 if (settleAfter == 0 || now < settleAfter) continue;
                 visible = visibleSize(target, pkg, uid);
                 int next = wanted(visible != null ? visible : taskBox, find(list, pickerId), percent);
-                if (next != requested && TaskPlayback.waitBeforeMenuResize(pkg, uid)) {
+                if (next != requested && TaskPlayback.reported(pkg, uid)) {
                     settleAfter = SystemClock.elapsedRealtime() + 1000;
                     continue;
                 }

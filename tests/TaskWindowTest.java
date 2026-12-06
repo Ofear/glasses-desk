@@ -32,6 +32,20 @@ public final class TaskWindowTest {
 
     public static void main(String[] args) {
         focusForToolbar();
+        check(TaskWindow.freeformTaskIds("TASKS").isEmpty(), "no freeform tasks before a launch");
+        java.util.Set<Integer> opened = TaskWindow.freeformTaskIds("TASKS 8 26");
+        opened.removeAll(TaskWindow.freeformTaskIds("TASKS 8"));
+        check(opened.equals(java.util.Collections.singleton(26)), "Home restores the new task only");
+        check(TaskWindow.freeformTaskIds("TASKS 0") == null && TaskWindow.freeformTaskIds("") == null,
+                "a failed task read does not count as an empty list");
+        String launcher = PHONE.replace("org.example", "chosen.launcher").replace(".Player", ".Home");
+        check(TaskWindow.read(launcher, "", -1).isFocusedActivity("chosen.launcher", "chosen.launcher.Home", launcher),
+                "the resolved Home activity has focus on the phone");
+        check(!TaskWindow.read(launcher.replace("mDisplayId=0", "mDisplayId=2"), "", -1)
+                .isFocusedActivity("chosen.launcher", "chosen.launcher.Home", launcher), "Home on another display");
+        check(!TaskWindow.read(launcher.replace("mCurrentFocus=Window{3f91 u0 chosen.launcher/chosen.launcher.Home}",
+                "mCurrentFocus=Window{abc u0 NotificationShade}"), "", -1)
+                .isFocusedActivity("chosen.launcher", "chosen.launcher.Home", launcher), "a system window covers Home");
         String dump = PHONE + EXTERNAL + PLAYER;
         TaskWindow player = TaskWindow.read(dump, "org.example", 10129);
         check(player.task == 74 && player.fits(320,180,1600,900), "actual focused player");

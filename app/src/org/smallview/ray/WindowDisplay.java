@@ -30,6 +30,8 @@ public final class WindowDisplay extends Binder {
     private String pkg;
     private Rect original;
     private boolean returnFullscreen;
+    private boolean windowedBack;
+    private final android.graphics.Point displaySize = new android.graphics.Point();
     private Object input;
     private Method inject, setDisplay;
 
@@ -86,33 +88,6 @@ public final class WindowDisplay extends Binder {
         }
     }
 
-    private static boolean protectedWindow(int display, int task, boolean wholeDisplay)
-            throws Exception {
-        ProcessBuilder command =
-                new ProcessBuilder("/system/bin/dumpsys", "-t", "1", "window", "visible-apps");
-        java.lang.Process dump = command.start();
-        boolean onDisplay = false, matches = false, secure = false;
-        try (java.io.BufferedReader lines =
-                new java.io.BufferedReader(new java.io.InputStreamReader(dump.getInputStream()))) {
-            for (String line; (line = lines.readLine()) != null; ) {
-                String value = line.trim();
-                if (value.startsWith("Window #")) {
-                    if (onDisplay && (wholeDisplay || matches) && secure) return true;
-                    onDisplay = false;
-                    matches = false;
-                    secure = false;
-                } else if (value.startsWith("mDisplayId=")) {
-                    onDisplay = value.startsWith("mDisplayId=" + display + " ");
-                    matches = value.contains(" rootTaskId=" + task + " ");
-                } else if (value.startsWith("fl="))
-                    secure = (" " + value.substring(3) + " ").contains(" SECURE ");
-            }
-            return (onDisplay && (wholeDisplay || matches) && secure) || dump.waitFor() != 0;
-        } finally {
-            dump.destroy();
-        }
-    }
-
     private void run() throws Exception {
         Bundle spec = call("content.surface", null);
         if (spec == null) return;
@@ -121,13 +96,10 @@ public final class WindowDisplay extends Binder {
         task = spec.getInt("task");
         int picker = spec.getInt("picker");
         original = spec.getParcelable("frame");
-        boolean allowPlayback = TaskPlayback.allowsHostedPlayback(pkg);
         if (pkg == null
                 || original == null
-                || CurveScene.protectedApp(pkg)
                 || !tasks.selected(pkg, uid, task, picker)
-                || (!allowPlayback && TaskPlayback.reported(pkg, uid))
-                || protectedWindow(0, task, false)) return;
+                || !canShow(0, task)) return;
         Surface surface = spec.getParcelable("surface");
         IBinder owner = spec.getBinder("owner");
         if (surface == null || owner == null) return;
@@ -197,8 +169,7 @@ public final class WindowDisplay extends Binder {
                 }
                 if (visible != task
                         || !tasks.onDisplay(pkg, uid, task, displayId)
-                        || protectedWindow(displayId, task, true)
-                        || (!allowPlayback && TaskPlayback.reported(pkg, uid))) break;
+                        || !canShow(displayId, 0)) break;
             }
         } finally {
             try {
@@ -211,7 +182,8 @@ public final class WindowDisplay extends Binder {
                     }
                     Rect last = current == null ? null : current.getParcelable("frame");
                     tasks.moveDisplay(task, 0);
-                    if (returnFullscreen || (current != null && current.getBoolean("returnFullscreen")))
+                    if (returnFullscreen || !owner.isBinderAlive()
+                            || (current != null && current.getBoolean("returnFullscreen")))
                         tasks.restorePhone(pkg, uid, task);
                     else {
                         tasks.displayLayout(pkg, uid, task, 0, last == null ? original : last);
@@ -228,6 +200,12 @@ public final class WindowDisplay extends Binder {
         }
     }
 
+    private boolean canShow(int display, int window) throws Exception {
+        WindowProtection.State state = WindowProtection.current().state(display, window);
+        if (state == WindowProtection.State.PROTECTED) call("content.protected", null);
+        return state == WindowProtection.State.CLEAR;
+    }
+
     private static boolean validSize(int w, int h, int dpi) {
         return w > 0 && h > 0 && w <= 4096 && h <= 4096 && dpi >= 72 && dpi <= 1600;
     }
@@ -236,6 +214,52 @@ public final class WindowDisplay extends Binder {
         setDisplay.invoke(event, displayId);
         if (!Boolean.TRUE.equals(inject.invoke(input, event, 0, uid)))
             android.util.Log.i("SmallScreen", "The app did not take the touch on its display.");
+    }
+
+    private void useWindowBounds() throws Exception {
+        display.getDisplay().getRealSize(displaySize);
+        tasks.displayLayout(pkg, uid, task, displayId, new Rect(0, 0, displaySize.x, displaySize.y));
+    }
+
+    private boolean prepareWindowedBack() {
+        try {
+            if (tasks.modeOnDisplay(pkg, uid, task, displayId) != 1
+                    || !WindowProtection.hidesSystemBars(displayId, task)) return false;
+            useWindowBounds();
+            long deadline = SystemClock.uptimeMillis() + 500;
+            do {
+                SystemClock.sleep(100);
+                if (tasks.modeOnDisplay(pkg, uid, task, displayId) == 6) {
+                    windowedBack = true;
+                    SystemClock.sleep(180);
+                    return true;
+                }
+            } while (SystemClock.uptimeMillis() < deadline);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (Exception | LinkageError unavailable) {
+            android.util.Log.i("SmallScreen", "Use normal Back on this display", unavailable);
+        }
+        return false;
+    }
+
+    private void back() throws Exception {
+        if (!tasks.onDisplay(pkg, uid, task, displayId)) return;
+        boolean changed = prepareWindowedBack();
+        if (!tasks.onDisplay(pkg, uid, task, displayId)) return;
+        long now = SystemClock.uptimeMillis();
+        for (int action = KeyEvent.ACTION_DOWN; action <= KeyEvent.ACTION_UP; action++) {
+            KeyEvent event = new KeyEvent(now, SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_BACK, 0,
+                    0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD);
+            setDisplay.invoke(event, displayId);
+            if (!Boolean.TRUE.equals(inject.invoke(input, event, 2, uid))) {
+                if (changed && tasks.onDisplay(pkg, uid, task, displayId)) {
+                    tasks.displayLayout(pkg, uid, task, displayId, null);
+                    windowedBack = false;
+                }
+                return;
+            }
+        }
     }
 
     @Override
@@ -248,7 +272,11 @@ public final class WindowDisplay extends Binder {
             switch (code) {
                 case RESIZE:
                     int w = data.readInt(), h = data.readInt(), dpi = data.readInt();
-                    if (validSize(w, h, dpi)) display.resize(w, h, dpi);
+                    if (validSize(w, h, dpi)) {
+                        display.resize(w, h, dpi);
+                        if (windowedBack && tasks.modeOnDisplay(pkg, uid, task, displayId) == 6)
+                            tasks.displayLayout(pkg, uid, task, displayId, new Rect(0, 0, w, h));
+                    }
                     break;
                 case TOUCH:
                     MotionEvent touch = MotionEvent.CREATOR.createFromParcel(data);
@@ -259,9 +287,7 @@ public final class WindowDisplay extends Binder {
                     }
                     break;
                 case BACK:
-                    long now = SystemClock.uptimeMillis();
-                    send(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, 0));
-                    send(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK, 0));
+                    back();
                     break;
                 case RETURN:
                     original = Rect.CREATOR.createFromParcel(data);

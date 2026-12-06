@@ -49,7 +49,6 @@ final class CurveScene {
 
     private static final Pattern TASK = Pattern.compile("mActivityRecord=ActivityRecord\\{[^\\n]*? u\\d+ ([^/ ]+)/[^\\n]*? t(\\d+)\\b");
     private static final Pattern FRAME = Pattern.compile("\\b(?:frame|mFrame)=\\[(-?\\d+),(-?\\d+)\\]\\[(-?\\d+),(-?\\d+)\\]");
-    private static final Pattern PROTECTED = Pattern.compile("(?m)^\\s*fl=[^\\n]*\\bSECURE\\b");
     private static final String OWNER = "org.smallview.ray";
     static final String CONTROLS_TITLE = "Small Screen window controls";
     static final String BATTERY_TITLE = "Small Screen phone battery";
@@ -57,14 +56,12 @@ final class CurveScene {
             "(?m)^\\s*mOwnerUid=(\\d+)[^\\n]*\\bpackage=" + Pattern.quote(OWNER) + "(?:\\s|$)");
     private static final Pattern PHONE = Pattern.compile("\\bmDisplayId=0\\b");
     private static final Pattern COVER = Pattern.compile("ty=(?:INPUT_METHOD(?:_DIALOG)?|NOTIFICATION_SHADE|TOAST|SYSTEM_DIALOG|APPLICATION_OVERLAY|ACCESSIBILITY_OVERLAY|APPLICATION_(?:ATTACHED_DIALOG|PANEL|SUB_PANEL|ABOVE_SUB_PANEL))\\b");
-    static boolean protectedApp(String pkg) {
-        return "com.netflix.mediaclient".equals(pkg) || "com.crunchyroll.crunchyroid".equals(pkg);
-    }
 
     static final class Frame {
         final List<Pane> panes = new ArrayList<>();
         Pane battery;
         boolean needsNative;
+        WindowProtection protection;
     }
 
     private static List<Pane> systemBars(String displayDump) {
@@ -92,10 +89,9 @@ final class CurveScene {
         List<Integer> owners = new ArrayList<>();
         for (int i = 1; i < windows.length; i++) {
             String w = windows[i];
-            boolean visible = w.contains("isVisible=true") || (!w.contains("isVisible=") && w.contains("isOnScreen=true"));
-            if (!PHONE.matcher(w).find() || !visible) continue;
+            if (!PHONE.matcher(w).find() || !WindowProtection.visible(w)) continue;
             Matcher task = TASK.matcher(w), frame = FRAME.matcher(w);
-            if (PROTECTED.matcher(w).find()) {
+            if (WindowProtection.secureFlag(w)) {
                 scene.needsNative = true;
                 break;
             }
@@ -113,10 +109,6 @@ final class CurveScene {
             }
             if (!app && (!COVER.matcher(w).find() || w.split("\\n",2)[0].contains(" Small Screen touch guard}"))) continue;
             String pkg = app ? task.group(1) : "";
-            if (protectedApp(pkg)) {
-                scene.needsNative = true;
-                break;
-            }
             int id = app ? Integer.parseInt(task.group(2)) : -1;
             int direction = pkg.equals(packages.get(id)) ? sides.getOrDefault(id, 0) : 0;
             Pane box = bounds(frame,direction);

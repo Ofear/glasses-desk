@@ -5,6 +5,8 @@ import android.content.ComponentName;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -20,6 +22,7 @@ public final class MovieWindow extends ExternalActivity {
     volatile boolean stageVisible;
     volatile WindowMotion motion;
     private boolean opening, arranging;
+    private boolean launchRequested;
     private long ignoreMarginUntil;
     private boolean adding, marginDown;
     private int pickerVisit;
@@ -28,6 +31,10 @@ public final class MovieWindow extends ExternalActivity {
     private final java.util.List<ViewingWindow> replacedWindows = new java.util.ArrayList<>();
     private boolean returningToPhone;
     private boolean restoringPhone;
+    private int hostedDisplays;
+    private final Handler homeChecks = new Handler(Looper.getMainLooper());
+    private int homeCheckGeneration;
+    private final Runnable checkHome = this::checkPhoneHome;
 
     boolean curveEditor;
     CurveScene.Pane curveControls, curveBattery;
@@ -112,6 +119,21 @@ public final class MovieWindow extends ExternalActivity {
         screen.post(() -> { if (pane.getParent()==screen) screen.removeView(pane); });
     }
 
+    void hostedDisplayStarted() { hostedDisplays++; }
+
+    void hostedDisplayFinished() {
+        hostedDisplays--;
+        if (returningToPhone) finishPhoneReturn();
+    }
+
+    void revealNativeNeighbors(ViewingWindow hosted) {
+        if (!sessionActive() || !stageVisible || windows.get(hosted.id) != hosted || hosted.minimized) return;
+        for (ViewingWindow window : windows.values()) {
+            if (window.pane == null && !window.minimized && !Rect.intersects(hosted.bounds, window.bounds))
+                Bridge.raiseNativeNeighbor(this, window);
+        }
+    }
+
     void contentClosed(ViewingWindow item) {
         if (windows.get(item.id) != item) return;
         windows.remove(item.id);
@@ -146,7 +168,7 @@ public final class MovieWindow extends ExternalActivity {
         DarkPhoneService.windowReady(this);
         displayPanes(true);
         boolean chrome = ChromeZoom.usesWindowSize(item.pkg,android.os.Build.VERSION.SDK_INT);
-        if (WindowLayout.whole(this,item.pkg) && !CurveScene.protectedApp(item.pkg)
+        if (WindowLayout.whole(this,item.pkg)
                 && (chrome || CurveService.setting(this,item.pkg)==0) && android.os.Build.VERSION.SDK_INT>=33)
             screen.post(() -> { if (sessionActive() && windows.get(item.id)==item) contentSize(item,WindowLayout.text(this,item.pkg)); });
         else CurveService.restore(this,item);
@@ -225,7 +247,7 @@ public final class MovieWindow extends ExternalActivity {
     }
 
     private void raiseRemaining(java.util.List<ViewingWindow> items, int index, boolean visible) {
-        if (!sessionActive()) { arranging = false; return; }
+        if (!sessionActive() || !stageVisible) { arranging = false; return; }
         if (index >= items.size()) {
             arranging = false;
             updatePaneFocus();
@@ -235,7 +257,7 @@ public final class MovieWindow extends ExternalActivity {
         ViewingWindow next = items.get(index);
         if (next.minimized) { raiseRemaining(items, index + 1, visible); return; }
         Bridge.windowAction(this, "raise", next, null, ok -> {
-            if (!ok && Bridge.connected()) windows.remove(next.id);
+            if (!ok && stageVisible && sessionActive() && Bridge.connected()) windows.remove(next.id);
             raiseRemaining(items, index + 1, visible || ok);
         });
     }
@@ -300,9 +322,11 @@ public final class MovieWindow extends ExternalActivity {
     private void openApp(ComponentName app) {
         if (selected || bounds.isEmpty()) return;
         if (sizing.visible()) endSizeEdit();
-        CurveService.opening(this,app.getPackageName());
         selected = true;
         opening = true;
+        launchRequested = true;
+        homeCheckGeneration++;
+        scheduleHomeCheck();
         marginDown = false;
         ViewingWindow existing = null;
         for (ViewingWindow item : windows.values()) {
@@ -335,17 +359,29 @@ public final class MovieWindow extends ExternalActivity {
         boolean useNewWidth = existing != null && !existing.minimized && existing.pickerWidth != bounds.width();
         Bridge.openApp(this, app, start != null ? start : new Rect(bounds), existing, ok -> {
             if (!sessionActive()) return;
-            opening = false;
-            if (!ok) {
-                if (hasWindowFocus()) onAppSizeLost();
-                else android.widget.Toast.makeText(this, "Android kept the app open. Tap the black edge for the list.", 0).show();
-            } else {
-                picker.setVisibility(View.INVISIBLE);
-                if (useNewWidth) WindowLayout.clear(this, app.getPackageName());
-                picker.recordOpened(app);
-                if (hasWindowFocus()) showPickerIfFocusStays();
+            if (!ok && !hasWindowFocus()) {
+                Bridge.checkPhoneHome(this, atHome -> {
+                    if (!sessionActive()) return;
+                    if (atHome) returnToPhone();
+                    else finishAppOpen(app, useNewWidth, false);
+                });
+                return;
             }
+            finishAppOpen(app, useNewWidth, ok);
         });
+    }
+
+    private void finishAppOpen(ComponentName app, boolean useNewWidth, boolean ok) {
+        opening = false;
+        if (!ok) {
+            if (hasWindowFocus()) onAppSizeLost();
+            else android.widget.Toast.makeText(this, "Android kept the app open. Tap the black edge for the list.", 0).show();
+            return;
+        }
+        picker.setVisibility(View.INVISIBLE);
+        if (useNewWidth) WindowLayout.clear(this, app.getPackageName());
+        picker.recordOpened(app);
+        if (hasWindowFocus()) showPickerIfFocusStays();
     }
 
     boolean sessionActive() {
@@ -413,15 +449,40 @@ public final class MovieWindow extends ExternalActivity {
                 && !opening && !arranging && !hasContentPane();
     }
 
+    private void scheduleHomeCheck() {
+        homeChecks.removeCallbacks(checkHome);
+        homeChecks.postDelayed(checkHome, 700);
+    }
+
+    private boolean hasWindowsToRestore() {
+        return launchRequested || !windows.isEmpty() || !replacedWindows.isEmpty();
+    }
+
+    private void checkPhoneHome() {
+        if (returningToPhone || isFinishing() || isDestroyed() || !hasWindowsToRestore()) return;
+        int generation = homeCheckGeneration;
+        Bridge.checkPhoneHome(this, atHome -> {
+            if (generation != homeCheckGeneration || returningToPhone || isFinishing() || isDestroyed()) return;
+            if (atHome && hasWindowsToRestore()) returnToPhone();
+            else if (hasWindowsToRestore()) scheduleHomeCheck();
+        });
+    }
+
     @Override protected void onStart() {
         super.onStart();
         stageVisible = true;
+        homeCheckGeneration++;
+        if (hasWindowsToRestore()) scheduleHomeCheck();
         DarkPhoneService.enter(this);
         screen.postDelayed(() -> Bridge.resumeKeyboard(this), 500);
     }
 
     @Override protected void onStop() {
         stageVisible = false;
+        if (hasWindowsToRestore() && !returningToPhone) {
+            homeChecks.removeCallbacks(checkHome);
+            homeChecks.post(checkHome);
+        }
         DarkPhoneService.pause(this);
         super.onStop();
         Bridge.endKeyboard(this);
@@ -432,6 +493,7 @@ public final class MovieWindow extends ExternalActivity {
     void returnToPhone() {
         if (returningToPhone || isFinishing() || isDestroyed()) return;
         returningToPhone = true;
+        homeChecks.removeCallbacks(checkHome);
         selected = false;
         DarkPhoneService.pause(this);
         CurveService.leave(this);
@@ -440,7 +502,7 @@ public final class MovieWindow extends ExternalActivity {
     }
 
     void finishPhoneReturn() {
-        if (!returningToPhone || restoringPhone || isFinishing() || isDestroyed()) return;
+        if (!returningToPhone || restoringPhone || hostedDisplays != 0 || isFinishing() || isDestroyed()) return;
         if (!Bridge.connected()) {
             DarkPhoneService.reconnect(this);
             return;
@@ -448,9 +510,10 @@ public final class MovieWindow extends ExternalActivity {
         restoringPhone = true;
         java.util.List<ViewingWindow> apps = new java.util.ArrayList<>(replacedWindows);
         apps.addAll(windows.values());
-        Bridge.restorePhone(this, apps, connected -> {
+        Bridge.restorePhone(this, apps, restored -> {
             restoringPhone = false;
-            if (connected) finishAndRemoveTask();
+            if (restored) finishAndRemoveTask();
+            else if (Bridge.connected()) homeChecks.postDelayed(this::finishPhoneReturn, 500);
             else DarkPhoneService.reconnect(this);
         });
     }
@@ -462,6 +525,7 @@ public final class MovieWindow extends ExternalActivity {
     }
 
     @Override protected void onDestroy() {
+        homeChecks.removeCallbacksAndMessages(null);
         DarkPhoneService.leave(this);
         for (ViewingWindow w : windows.values()) if (w.pane!=null) w.pane.end();
         Bridge.endKeyboard(this);

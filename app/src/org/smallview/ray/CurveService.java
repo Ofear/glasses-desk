@@ -90,8 +90,8 @@ public final class CurveService extends Service {
         setRequest(null);
         owner = null;
     }
-    static boolean supported(Context c,String pkg) {
-        return Build.VERSION.SDK_INT >= 33 && !CurveScene.protectedApp(pkg) && owner != null
+    static boolean supported() {
+        return Build.VERSION.SDK_INT >= 33 && owner != null
                 && owner.getIntent().getIntExtra(Session.DISPLAY,-1) > 0;
     }
     static int setting(Context c,String pkg) { return Session.prefs(c).getInt("curve:" + pkg,0); }
@@ -99,19 +99,22 @@ public final class CurveService extends Service {
         Session.prefs(c).edit().putInt("curve:" + pkg,side).apply();
     }
     static void choose(Context from,MovieWindow stage,ViewingWindow item,int side) {
+        choose(from,stage,item,side,true);
+    }
+    private static void choose(Context from,MovieWindow stage,ViewingWindow item,int side,boolean tryHosted) {
         if (owner != stage || stage.windowById(item.id) != item) return;
-        if (side != 0 && !supported(from,item.pkg)) return;
+        if (side != 0 && !supported()) return;
         if (requestId != null && requestedTask == item.id && (item.pane != null || !consentVisible)) setRequest(null);
         if (item.pane != null) {
             item.pane.curve(side);
             return;
         }
-        if (side == 0 || (live != null && !live.closed)) {
+        if (side == 0) {
             save(from,item.pkg,side);
             if (live != null && !stage.hasSavedCurves()) live.end();
             return;
         }
-        if (!supported(from,item.pkg) || requestId != null) return;
+        if (!supported() || requestId != null) return;
         String token = UUID.randomUUID().toString();
         setRequest(token);
         requestedTask = item.id;
@@ -126,13 +129,35 @@ public final class CurveService extends Service {
         stage.curveWindows(packages,sides);
         Bridge.curveScene(packages,sides,frame -> {
             if (!token.equals(requestId)) return;
-            if (!stage.sessionActive() || stage.windowById(item.id) != item || frame == null || frame.needsNative) {
+            if (!stage.sessionActive() || stage.windowById(item.id) != item || item.minimized || frame == null) {
                 setRequest(null);
-                if (frame != null && frame.needsNative && stage.sessionActive()
-                        && stage.windowById(item.id) == item && !item.minimized) {
-                    stage.contentSize(item,WindowLayout.text(stage,item.pkg)).curve(side);
-                }
-                else message(from,"Tap the app and choose the curve again.");
+                message(from,"Tap the app and choose the curve again.");
+                return;
+            }
+            WindowProtection.State protection = frame.protection.state(0,item.id);
+            if (protection != WindowProtection.State.CLEAR) {
+                setRequest(null);
+                message(from, protection == WindowProtection.State.PROTECTED
+                        ? "Protected content uses the flat view." : "Android could not check this window. It stays flat.");
+                return;
+            }
+            if (!frame.needsNative && live != null && !live.closed) {
+                setRequest(null);
+                save(from,item.pkg,side);
+                return;
+            }
+            if (tryHosted && (frame.needsNative || packages.size() > 1 || stage.hasContentPane())) {
+                setRequest(null);
+                if (live != null) live.end();
+                ContentPane pane = stage.contentSize(item,WindowLayout.text(stage,item.pkg));
+                if (!frame.needsNative)
+                    pane.onHostRefused(direction -> choose(from,stage,item,direction,false));
+                pane.curve(side);
+                return;
+            }
+            if (frame.needsNative) {
+                setRequest(null);
+                message(from, "Android could not curve this window. The app stays flat.");
                 return;
             }
             try {
@@ -147,7 +172,7 @@ public final class CurveService extends Service {
     }
     static void restore(MovieWindow stage,ViewingWindow item) {
         int side = setting(stage,item.pkg);
-        if (owner == stage && side != 0 && live == null && supported(stage,item.pkg))
+        if (owner == stage && side != 0 && live == null && supported())
             choose(stage,stage,item,side);
     }
     static boolean validRequest(Intent intent) {
@@ -266,11 +291,6 @@ public final class CurveService extends Service {
         live.preparingShade = waiting;
         if (waiting) live.hide();
     }
-    static void opening(MovieWindow stage,String pkg) {
-        if (owner != stage || !CurveScene.protectedApp(pkg)) return;
-        setRequest(null);
-        if (live != null) live.protectedPlayback();
-    }
     static void controlsChanged(MovieWindow stage,CurveScene.Pane controls) {
         stage.curveControls = controls;
         if (live != null && live.session == stage && live.glasses != null)
@@ -282,7 +302,7 @@ public final class CurveService extends Service {
             live.glasses.setOverlays(stage.curveControls,battery);
     }
     private void protectedPlayback() {
-        message(this,"A protected app is open. The glasses use the normal view.");
+        message(this,"The glasses returned to the flat view to keep video on the phone display.");
         end();
     }
     private void show(CurveScene.Frame frame) {

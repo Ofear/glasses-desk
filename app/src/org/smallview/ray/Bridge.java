@@ -31,16 +31,18 @@ final class Bridge {
     private static final String HOST = "127.0.0.1";
     private static final String MARK = "SMALL_SCREEN_COMMAND_DONE";
     private static final AtomicInteger selection = new AtomicInteger();
-    private static final String SNAPSHOT = "dumpsys window visible-apps | grep -E "
+    private static final String SNAPSHOT = "dumpsys -t 1 window visible-apps | grep -E "
             + "'Display: mDisplayId=|mCurrentFocus=|mFocusedApp=|Window #[0-9]+ Window"
             + "|ty=BASE_APPLICATION|mOwnerUid=|mActivityRecord=|Frames:|mFrame='";
     private static final ExecutorService inputReads = Executors.newSingleThreadExecutor();
+    private static final ExecutorService homeReads = Executors.newSingleThreadExecutor();
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private static final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
     private static final Handler ui = new Handler(Looper.getMainLooper());
     private static volatile AdbConnection active;
     private static final java.util.Map<Integer, AdbStream> scales = new java.util.HashMap<>();
     private static final java.util.Map<Integer, Integer> percentages = new java.util.HashMap<>();
+    private static final java.util.Map<Integer, AppWindow> launchedTasks = new java.util.HashMap<>();
     private static MovieWindow scaleOwner;
 
     private static AdbStream keyboardStream;
@@ -117,6 +119,7 @@ final class Bridge {
     static void endScale(MovieWindow owner) {
         worker.execute(() -> {
             if (selectedWindow != null && selectedWindow.owner == owner) selectedWindow = null;
+            launchedTasks.values().removeIf(app -> app.owner == owner);
             if (scaleOwner == owner) stopScale();
         });
     }
@@ -382,7 +385,7 @@ final class Bridge {
         ViewingWindow item = pane.item;
         String apk = owner.getApplicationInfo().sourceDir;
         AdbConnection client = active;
-        if (client == null || !apk.matches("/[A-Za-z0-9_./+=~-]+")) { ui.post(pane::disconnected); return; }
+        if (client == null || !apk.matches("/[A-Za-z0-9_./+=~-]+")) { ui.post(pane::displayFinished); return; }
         String cmd = "exec env CLASSPATH='" + apk + "' /system/bin/app_process / org.smallview.ray.WindowDisplay "
                 + (android.os.Process.myUid() / 100000) + " " + pane.key;
         worker.execute(() -> {
@@ -394,7 +397,7 @@ final class Bridge {
                         while (stream.read(wait,0,wait.length)>0) {}
                     }
                 } catch (Exception unavailable) { android.util.Log.i("SmallScreen","App content display ended"); }
-                ui.post(pane::disconnected);
+                ui.post(pane::displayFinished);
             },"App content display").start();
         });
     }
@@ -418,12 +421,33 @@ final class Bridge {
             CurveScene.Frame result = null;
             try {
                 String dump = read("(dumpsys -t 1 window displays | grep -E 'Display: mDisplayId=|^[[:space:]]*InsetsSource .*type=(statusBars|navigationBars)'; "
-                        + "dumpsys -t 1 window visible | grep -E 'Window #[0-9]+ Window|mDisplayId=|mOwnerUid=|ty=| fl=|mActivityRecord=|Frames:|mFrame=|isOnScreen=|isVisible=')");
-                if (dump != null && dump.contains("Window #"))
+                        + "dumpsys -t 1 window visible | grep -E '" + WindowProtection.WINDOW_FIELDS + "')", true);
+                if (dump != null && dump.contains("Window #")) {
+                    WindowProtection protection = new WindowProtection(dump, read(WindowProtection.CODECS, true));
                     result = CurveScene.read(dump,packages,sides,android.os.Process.myUid());
-            } catch (Exception unavailable) { /* Return to the native mirror if the session disconnects. */ }
+                    result.protection = protection;
+                    if (protection.state(0, 0) != WindowProtection.State.CLEAR) {
+                        result.needsNative = true;
+                        result.panes.clear();
+                    }
+                }
+            } catch (Exception unavailable) {
+                result = null;
+            }
             CurveScene.Frame complete = result;
             ui.post(() -> reply.accept(complete));
+        });
+    }
+
+    static void windowProtection(ViewingWindow item, java.util.function.Consumer<WindowProtection.State> reply) {
+        inputReads.execute(() -> {
+            WindowProtection.State state = WindowProtection.State.UNKNOWN;
+            try {
+                String windows = read("dumpsys -t 1 window visible | grep -E '" + WindowProtection.WINDOW_FIELDS + "'", true);
+                state = new WindowProtection(windows, read(WindowProtection.CODECS, true)).state(0, item.id);
+            } catch (Exception unavailable) { /* Keep the task on its normal display. */ }
+            WindowProtection.State result = state;
+            ui.post(() -> reply.accept(result));
         });
     }
 
@@ -444,6 +468,11 @@ final class Bridge {
             Rect measured = frame;
             ui.post(() -> reply.accept(measured));
         });
+    }
+
+    static void raiseNativeNeighbor(MovieWindow owner, ViewingWindow target) {
+        run(() -> owner.stageVisible && owner.sessionActive()
+                && "OK".equals(taskCommand(owner, "raise", target.pkg, target.uid, target.id, null)), ok -> {});
     }
 
     static void windowAction(MovieWindow owner, String op, ViewingWindow target, Rect box, Result reply) {
@@ -479,29 +508,52 @@ final class Bridge {
         });
     }
 
-    static void restorePhone(MovieWindow owner, java.util.List<ViewingWindow> windows, Result finished) {
-        worker.execute(() -> {
-            AppWindow opening = selectedWindow;
-            if (opening != null && opening.owner == owner) {
-                if (opening.launchTask > 0 && opening.launchTask != opening.task)
-                    restorePhoneTask(owner, opening.pkg, opening.uid, opening.launchTask);
-                if (opening.task > 0)
-                    restorePhoneTask(owner, opening.pkg, opening.uid, opening.task);
+    static void checkPhoneHome(MovieWindow owner, Result reply) {
+        ResolveInfo home = owner.getPackageManager().resolveActivity(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
+        if (home == null) { reply.done(false); return; }
+        String pkg = home.activityInfo.packageName;
+        String cls = home.activityInfo.targetActivity == null
+                ? home.activityInfo.name : home.activityInfo.targetActivity;
+        homeReads.execute(() -> {
+            boolean atHome = false;
+            try {
+                String dump = read(SNAPSHOT, true);
+                atHome = dump != null && TaskWindow.read(dump, "", -1).isFocusedActivity(pkg, cls, dump);
+            } catch (Exception unavailable) {
+                // Wait for a new focus check when the phone connection returns.
             }
-            for (ViewingWindow window : windows) {
-                if (opening == null || opening.owner != owner || opening.task != window.id)
-                    restorePhoneTask(owner, window.pkg, window.uid, window.id);
-            }
-            boolean connected = connected();
-            ui.post(() -> finished.done(connected));
+            boolean result = atHome;
+            ui.post(() -> reply.done(result));
         });
     }
 
-    private static void restorePhoneTask(MovieWindow owner, String pkg, int uid, int id) {
+    static void restorePhone(MovieWindow owner, java.util.List<ViewingWindow> windows, Result finished) {
+        worker.execute(() -> {
+            boolean restored = connected();
+            java.util.Set<Integer> visited = new java.util.HashSet<>();
+            for (ViewingWindow window : windows) {
+                if (visited.add(window.id)) restored &= restorePhoneTask(owner, window.pkg, window.uid, window.id);
+            }
+            for (java.util.Map.Entry<Integer, AppWindow> launch : launchedTasks.entrySet()) {
+                AppWindow app = launch.getValue();
+                int task = launch.getKey();
+                if (app.owner == owner && visited.add(task)) restored &= restorePhoneTask(owner, app.pkg, app.uid, task);
+            }
+            AppWindow opening = selectedWindow;
+            if (opening != null && opening.owner == owner && opening.task > 0 && visited.add(opening.task))
+                restored &= restorePhoneTask(owner, opening.pkg, opening.uid, opening.task);
+            boolean result = restored;
+            ui.post(() -> finished.done(result));
+        });
+    }
+
+    private static boolean restorePhoneTask(MovieWindow owner, String pkg, int uid, int id) {
         try {
-            taskCommand(owner, "restore", pkg, uid, id, null);
+            return "OK".equals(taskCommand(owner, "restore", pkg, uid, id, null));
         } catch (Exception unavailable) {
             android.util.Log.w("SmallScreen", "Could not restore the phone window", unavailable);
+            return false;
         }
     }
 
@@ -528,7 +580,7 @@ final class Bridge {
                         || component.getPackageName().equals(owner.getPackageName())) continue;
                 AppWindow app = new AppWindow(owner, component.getPackageName(),
                         info.activityInfo.applicationInfo.uid, bounds, request);
-                if (!owner.sessionActive() || selection.get() != request || !connected()) return false;
+                if (!owner.stageVisible || !owner.sessionActive() || selection.get() != request || !connected()) return false;
                 stopKeyboard();
                 selectedWindow = app;
                 if (scaleOwner != null && scaleOwner != owner) stopScale();
@@ -547,13 +599,12 @@ final class Bridge {
                 String start = "/system/bin/am start --user current --display 0 --windowingMode 6"
                         + " -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"
                         + " -f 0x10000000 -n '" + name + "'";
-                if (!command(start)) return false;
-                try {
-                    TaskWindow started = app.snapshot();
-                    if (started.ownsFocus) app.launchTask = started.task;
-                } catch (Exception unavailable) {
-                    // The size check below can read the task again.
-                }
+                java.util.Set<Integer> before = app.freeformTasks();
+                if (!app.active() || !owner.stageVisible) return false;
+                boolean startedApp;
+                try { startedApp = command(start); }
+                finally { app.recordLaunch(before); }
+                if (!startedApp) return false;
                 worker.execute(() -> app.verify(currentReply));
                 return true;
             }
@@ -571,7 +622,6 @@ final class Bridge {
         final int uid, request;
         final Rect bounds;
         int scaleTask = -1, task = -1;
-        int launchTask = -1;
         boolean keyboardRefused;
         boolean watchScheduled;
         String previousKeyboard;
@@ -609,6 +659,28 @@ final class Bridge {
             String output = read(SNAPSHOT);
             if (output == null) throw new IOException("Window information unavailable");
             return TaskWindow.read(output, pkg, uid);
+        }
+
+        java.util.Set<Integer> freeformTasks() {
+            try {
+                String result = taskCommand(owner, "freeformTasks", pkg, uid, 0, null);
+                return TaskWindow.freeformTaskIds(result);
+            } catch (Exception unavailable) {
+                return null;
+            }
+        }
+
+        void recordLaunch(java.util.Set<Integer> before) {
+            try {
+                TaskWindow started = snapshot();
+                if (started.ownsFocus) launchedTasks.put(started.task, this);
+            } catch (Exception unavailable) {
+                // The size check can read the focused task again.
+            }
+            java.util.Set<Integer> after = freeformTasks();
+            if (before == null || after == null) return;
+            after.removeAll(before);
+            for (int id : after) launchedTasks.put(id, this);
         }
 
         Size sizeAndCheck() throws Exception {
