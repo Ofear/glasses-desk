@@ -429,7 +429,7 @@ final class WindowTools {
         if (CurveService.supported(service,target.pkg)) {
             LinearLayout curves = new LinearLayout(service);
             curves.setBackgroundResource(R.drawable.home_card);
-            for (int side : new int[]{1, 0, -1}) {
+            for (int side : new int[]{-1, 0, 1}) {
                 final int direction = side;
                 String label = side < 0 ? "Curve left" : side > 0 ? "Curve right" : "Flat";
                 boolean chosen = CurveService.setting(service,target.pkg) == side;

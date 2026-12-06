@@ -16,6 +16,10 @@ final class TaskPlayback {
         return read(pkg, uid, true) == State.PLAYING || read(pkg, uid, false) == State.PLAYING;
     }
 
+    static boolean allowsHostedPlayback(String pkg) {
+        return "com.reddit.frontpage".equals(pkg);
+    }
+
     static boolean waitBeforeMenuResize(String pkg, int uid) {
         if (!CurveScene.protectedApp(pkg)) return reported(pkg, uid);
         return read(pkg, uid, true) != State.IDLE || read(pkg, uid, false) != State.IDLE;

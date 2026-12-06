@@ -121,11 +121,12 @@ public final class WindowDisplay extends Binder {
         task = spec.getInt("task");
         int picker = spec.getInt("picker");
         original = spec.getParcelable("frame");
+        boolean allowPlayback = TaskPlayback.allowsHostedPlayback(pkg);
         if (pkg == null
                 || original == null
                 || CurveScene.protectedApp(pkg)
                 || !tasks.selected(pkg, uid, task, picker)
-                || TaskPlayback.active(pkg, uid)
+                || (!allowPlayback && TaskPlayback.reported(pkg, uid))
                 || protectedWindow(0, task, false)) return;
         Surface surface = spec.getParcelable("surface");
         IBinder owner = spec.getBinder("owner");
@@ -197,7 +198,7 @@ public final class WindowDisplay extends Binder {
                 if (visible != task
                         || !tasks.onDisplay(pkg, uid, task, displayId)
                         || protectedWindow(displayId, task, true)
-                        || TaskPlayback.reported(pkg, uid)) break;
+                        || (!allowPlayback && TaskPlayback.reported(pkg, uid))) break;
             }
         } finally {
             try {

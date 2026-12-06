@@ -47,13 +47,13 @@ On the Glasses Desk home page, tap **Phone battery**. Turn on **Show phone batte
 
 ## Curve a window
 
-Connect the glasses and turn DeX off. On Android 13 or later, tap a window, then **Move / resize**. Tap one of the three screen icons at the bottom. From left to right they are **Curve right**, **Flat** and **Curve left**. Purple shows the saved choice. Hold an icon to read its name. The two split-screen icons at the top place the window on the left or right half. Each app saves its own choice. Android asks to share the phone screen when a new curve session starts. The window controls hide while you answer. On the phone, choose **Entire screen** and tap **Start**. The picture goes straight to the connected glasses. Glasses Desk does not record or upload it.
+Connect the glasses and turn DeX off. On Android 13 or later, tap a window, then **Move / resize**. Tap one of the three screen icons at the bottom. From left to right they are **Curve left**, **Flat** and **Curve right**. Purple shows the saved choice. Hold an icon to read its name. The two split-screen icons at the top place the window on the left or right half. Each app saves its own choice. Android asks to share the phone screen when a new curve session starts. The window controls hide while you answer. On the phone, choose **Entire screen** and tap **Start**. The picture goes straight to the connected glasses. Glasses Desk does not record or upload it.
 
 Android can block screenshots while a protected movie plays. A normal Chrome tab can use the Android screenshot buttons.
 
 With screen sharing, the phone picture stays flat. On the glasses, the parts of the phone’s status and navigation bars over a curved window are hidden. The five top buttons stay flat and the window keeps its curve. Use **Curve left** on the left window and **Curve right** on the right. The outside edges look closer. The two inside edges line up when the windows are the same height and line up.
 
-Flat is the default. With Netflix or another protected window open, choose a curve on the other app. For apps that can draw on their own small display, the phone and the glasses show the same curve with normal mirroring. The protected app stays on the normal Android display. Opening a protected app ends an active screen sharing session. Pick the curve again in the other app. An Android system sharing indicator also lets you stop the session.
+Flat is the default. With Netflix or another protected window open, choose a curve on the other app. For apps that can draw on their own small display, the phone and the glasses show the same curve with normal mirroring. The protected app stays on the normal Android display. Regular Reddit feed videos can play while Reddit stays curved. Opening a protected app ends an active screen sharing session. Pick the curve again in the other app. An Android system sharing indicator also lets you stop the session.
 
 ## Save or change the size
 

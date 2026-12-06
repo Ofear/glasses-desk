@@ -152,6 +152,17 @@ public final class TaskControl {
         changes.getMethod("setWindowingMode",token,int.class).invoke(edit,handle,box == null ? 1 : 6);
         changes.getMethod("setBounds",token,Rect.class).invoke(edit,handle,box);
         organizer.getMethod("applyTransaction",changes).invoke(organizer.getConstructor().newInstance(),edit);
+        if (display == 0 && box != null) {
+            // Samsung can keep a fullscreen touch area after a task returns to the phone.
+            try {
+                Object service = manager.getMethod("getService").invoke(null);
+                int mode = manager.getField("RESIZE_MODE_USER_FORCED").getInt(null);
+                Class.forName("android.app.IActivityTaskManager").getMethod("resizeTask", int.class, Rect.class, int.class)
+                        .invoke(service, id, box, mode);
+            } catch (ReflectiveOperationException | SecurityException unavailable) {
+                android.util.Log.w("SmallScreen", "Could not refresh the returned task's touch area", unavailable);
+            }
+        }
     }
 
     void restorePhone(String pkg, int uid, int id) throws Exception {
