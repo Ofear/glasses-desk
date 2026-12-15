@@ -475,6 +475,27 @@ final class Bridge {
                 && "OK".equals(taskCommand(owner, "raise", target.pkg, target.uid, target.id, null)), ok -> {});
     }
 
+    static void placeCarousel(MovieWindow owner, java.util.Map<ViewingWindow, Rect> frames,
+            int focus, int revision, Result reply) {
+        run(() -> {
+            if (!owner.canPlaceCarousel(revision)) return false;
+            if (frames.isEmpty()) return true;
+            String helper = taskHelper(owner, "carousel", "none", 0, focus);
+            if (helper.isEmpty()) return false;
+            StringBuilder command = new StringBuilder(helper);
+            for (java.util.Map.Entry<ViewingWindow, Rect> entry : frames.entrySet()) {
+                ViewingWindow item = entry.getKey();
+                Rect box = entry.getValue();
+                if (!item.pkg.matches("[A-Za-z0-9_.]+")) return false;
+                command.append(' ').append(item.id).append(' ').append(item.pkg).append(' ').append(item.uid)
+                        .append(' ').append(box.left).append(' ').append(box.top)
+                        .append(' ').append(box.right).append(' ').append(box.bottom);
+            }
+            String result = read(command.toString());
+            return result != null && "OK".equals(result.trim());
+        }, reply);
+    }
+
     static void windowAction(MovieWindow owner, String op, ViewingWindow target, Rect box, Result reply) {
         if (target.pane != null) {
             if ("back".equals(op)) target.pane.back();

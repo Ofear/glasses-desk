@@ -52,6 +52,7 @@ final class CurveScene {
     private static final String OWNER = "org.smallview.ray";
     static final String CONTROLS_TITLE = "Small Screen window controls";
     static final String BATTERY_TITLE = "Small Screen phone battery";
+    static final String CROSSHAIR_TITLE = "Glasses Desk gaming crosshair";
     private static final Pattern CONTROL_OWNER = Pattern.compile(
             "(?m)^\\s*mOwnerUid=(\\d+)[^\\n]*\\bpackage=" + Pattern.quote(OWNER) + "(?:\\s|$)");
     private static final Pattern PHONE = Pattern.compile("\\bmDisplayId=0\\b");
@@ -99,7 +100,8 @@ final class CurveScene {
             boolean app = task.find();
             String title = w.split("\\n", 2)[0];
             if (!app && w.contains("ty=ACCESSIBILITY_OVERLAY")
-                    && (title.endsWith(" " + CONTROLS_TITLE + "}:") || title.endsWith(" " + BATTERY_TITLE + "}:"))) {
+                    && (title.endsWith(" " + CONTROLS_TITLE + "}:") || title.endsWith(" " + BATTERY_TITLE + "}:")
+                    || title.endsWith(" " + CROSSHAIR_TITLE + "}:"))) {
                 Matcher owner = CONTROL_OWNER.matcher(w);
                 if (owner.find() && owner.group(1).equals(Integer.toString(ownerUid))) {
                     if (scene.battery == null && title.endsWith(" " + BATTERY_TITLE + "}:"))

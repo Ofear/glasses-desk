@@ -71,6 +71,11 @@ public final class CurveSceneTest {
         check(otherToolbar.panes.equals(List.of(both.get(1))));
         check(read(toolbar.replace("10209", "10210") + left + right, APPS, SIDES)
                 .panes.equals(List.of(both.get(1))));
+        String crosshair = toolbar.replace(CurveScene.CONTROLS_TITLE, CurveScene.CROSSHAIR_TITLE);
+        CurveScene.Frame withCrosshair = read(crosshair + left + right, APPS, SIDES);
+        check(withCrosshair.panes.equals(both) && withCrosshair.battery == null);
+        check(read(crosshair.replace("10209", "10210") + left + right, APPS, SIDES)
+                .panes.equals(List.of(both.get(1))));
         String battery = toolbar.replace(CurveScene.CONTROLS_TITLE,CurveScene.BATTERY_TITLE);
         CurveScene.Frame withBattery = read(battery + left + right,APPS,SIDES);
         check(withBattery.panes.equals(both) && withBattery.battery.equals(new CurveScene.Pane(100,8,270,38,0)));

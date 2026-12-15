@@ -11,6 +11,7 @@ import android.view.Display;
 import android.view.Gravity;
 import android.view.Surface;
 import android.view.TextureView;
+import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -39,6 +40,7 @@ final class CurveScreen extends Presentation implements TextureView.SurfaceTextu
     private final int width, height, bufferWidth, bufferHeight;
     private final Output output;
     private TextureView picture;
+    private GamingCrosshair crosshair;
     private Surface surface;
     private List<CurveScene.Pane> panes = Collections.emptyList();
     private CurveScene.Pane controls, battery;
@@ -60,15 +62,29 @@ final class CurveScreen extends Presentation implements TextureView.SurfaceTextu
         picture = new TextureView(getContext());
         picture.setSurfaceTextureListener(this);
         root.addView(picture, new FrameLayout.LayoutParams(1,1,Gravity.CENTER));
+        crosshair = new GamingCrosshair(getContext());
+        root.addView(crosshair, new FrameLayout.LayoutParams(1, 1, Gravity.CENTER));
+        updateCrosshair(false);
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
             float scale = Math.min((r-l)/(float)width, (b-t)/(float)height);
             FrameLayout.LayoutParams p = (FrameLayout.LayoutParams)picture.getLayoutParams();
             int w = Math.max(1,Math.round(width*scale)), h = Math.max(1,Math.round(height*scale));
-            if (p.width != w || p.height != h) { p.width=w; p.height=h; picture.setLayoutParams(p); }
+            if (p.width != w || p.height != h) {
+                p.width = w;
+                p.height = h;
+                picture.setLayoutParams(p);
+                crosshair.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
+            }
         });
         setContentView(root);
         getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());
     }
+    void updateCrosshair(boolean show) {
+        if (crosshair == null) return;
+        if (show) crosshair.applySaved();
+        crosshair.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
     void setScene(List<CurveScene.Pane> value, CurveScene.Pane bar, CurveScene.Pane badge) {
         if (panes.equals(value) && java.util.Objects.equals(controls, bar)
                 && java.util.Objects.equals(battery,badge)) return;

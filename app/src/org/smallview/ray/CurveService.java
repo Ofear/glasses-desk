@@ -90,6 +90,12 @@ public final class CurveService extends Service {
         setRequest(null);
         owner = null;
     }
+
+    static void pauseForCarousel(MovieWindow movie) {
+        if (owner != movie) return;
+        if (live != null) live.hide();
+        setRequest(null);
+    }
     static boolean supported() {
         return Build.VERSION.SDK_INT >= 33 && owner != null
                 && owner.getIntent().getIntExtra(Session.DISPLAY,-1) > 0;
@@ -238,7 +244,7 @@ public final class CurveService extends Service {
     private void refresh() {
         if (closed) return;
         if (owner != session || session.isFinishing() || session.isDestroyed() || !target.isValid() || !Bridge.connected()
-                || !session.hasSavedCurves()) { end(); return; }
+                || (!session.carouselActive() && !session.hasSavedCurves())) { end(); return; }
         if (!session.stageVisible) {
             hide();
             if (backgroundSince == 0) backgroundSince = android.os.SystemClock.uptimeMillis();
@@ -249,7 +255,7 @@ public final class CurveService extends Service {
             return;
         }
         backgroundSince = 0;
-        if (preparingShade || !session.hasViewingWindows() || session.curveEditor) {
+        if (preparingShade || !session.hasViewingWindows() || session.curveEditor || session.carouselActive()) {
             hide();
             handler.postDelayed(this::refresh,180);
             return;
@@ -259,6 +265,11 @@ public final class CurveService extends Service {
         session.curveWindows(packages,sides);
         Bridge.curveScene(packages,sides,frame -> {
             if (closed) return;
+            if (session.carouselActive()) {
+                hide();
+                handler.postDelayed(this::refresh,180);
+                return;
+            }
             if (frame == null) { message(this,"Could not read the window. Check the phone connection."); end(); return; }
             if (frame.needsNative) { protectedPlayback(); return; }
             List<CurveScene.Pane> panes = frame.panes;
@@ -301,6 +312,15 @@ public final class CurveService extends Service {
         if (live != null && live.session == stage && live.glasses != null)
             live.glasses.setOverlays(stage.curveControls,battery);
     }
+    static boolean showingCurve(MovieWindow stage) {
+        return live != null && live.session == stage && live.glasses != null;
+    }
+
+    static void updateCrosshair(MovieWindow stage, boolean show) {
+        if (live != null && live.glasses != null)
+            live.glasses.updateCrosshair(show && live.session == stage);
+    }
+
     private void protectedPlayback() {
         message(this,"The glasses returned to the flat view to keep video on the phone display.");
         end();
@@ -309,6 +329,7 @@ public final class CurveService extends Service {
         if (glasses == null) {
             glasses = new CurveScreen(this,target,size.x,size.y,captureSize.x,captureSize.y,this::attach);
             glasses.show();
+            DarkPhoneService.curveRequestChanged();
         }
         if (session.curveBattery != null && frame.battery != null) session.curveBattery = frame.battery;
         glasses.setScene(frame.panes,session.curveControls,session.curveBattery);
@@ -317,7 +338,10 @@ public final class CurveService extends Service {
         if (!closed && capture != null) capture.setSurface(surface);
     }
     private void hide() {
-        if (glasses != null) { glasses.dismiss(); glasses = null; }
+        if (glasses == null) return;
+        glasses.dismiss();
+        glasses = null;
+        DarkPhoneService.curveRequestChanged();
     }
     private void end() {
         if (closed) return;

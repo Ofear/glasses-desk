@@ -17,7 +17,7 @@ import java.util.Locale;
 public final class MainActivity extends Activity implements DisplayManager.DisplayListener,
         SharedPreferences.OnSharedPreferenceChangeListener {
     private TextView connection, distanceLabel, fieldLabel, percent, status;
-    private View apps, optics, opticsRow, darkRow, pairRow, batteryRow;
+    private View apps, optics, opticsRow, darkRow, pairRow, batteryRow, gamingRow;
     private SeekBar widthBar, depthBar, fieldBar;
     private Display glasses;
     private int depth, fov;
@@ -92,6 +92,8 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
                 v -> GlassesOptions.phoneScreen(this));
         batteryRow = row(list,"Phone battery",R.drawable.home_battery,0xffa0ee99,0xff28392c,
                 v -> PhoneBatteryBadge.settings(this));
+        gamingRow = row(list, "Gaming", R.drawable.home_crosshair, 0xffa0ee99, 0xff28392c,
+                v -> GamingCrosshair.settings(this));
         pairRow = row(list, "Pair this phone", R.drawable.home_link, 0xffa4d9ca, 0xff273b36,
                 v -> startActivity(new Intent(this, PairActivity.class)));
 
@@ -276,6 +278,9 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
         showControl(pairRow, paired);
         showControl(darkRow, enabled);
         detail(darkRow, enabled ? "Window tools on · Manage shortcut" : "Turn on move, close and dark mode");
+        detail(gamingRow, GamingCrosshair.enabled(this)
+                ? (enabled ? "Crosshair on" : "Crosshair on · Turn on window controls first")
+                : "Crosshair off");
         detail(batteryRow,prefs.getBoolean(PhoneBatteryBadge.ENABLED,false)
                 ? (enabled ? "On · Set position and opacity" : "On · Turn on window controls first")
                 : "Off · Show a small battery percent");
@@ -366,7 +371,7 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
     }
 
     @Override public void onSharedPreferenceChanged(SharedPreferences p, String key) {
-        if (PhoneBatteryBadge.ENABLED.equals(key)) refreshSetup();
+        if (PhoneBatteryBadge.ENABLED.equals(key) || GamingCrosshair.ENABLED.equals(key)) refreshSetup();
         if (Session.STATUS.equals(key)) refreshStatus();
         if ("wirelessPort".equals(key)) { refreshDisplay(); refreshSetup(); }
     }

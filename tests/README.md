@@ -1,5 +1,13 @@
 # Android checks
 
+## Switch between open windows
+
+Open three apps and save their Android task IDs and window bounds. Open **Switch windows** from an app's toolbar. Check that the middle window is largest and receives app touches. Swipe left and right on the side of the phone. Tap each side window and check that the selected task moves to the middle without opening a new task.
+
+Repeat with four apps. Swipe through every task, then check that the next swipe returns to the first. Open a protected video app with an ordinary app next to it. Check that the video stays on the normal Android display. Press **Exit** and compare the original bounds. Repeat with Android Home, then reopen an app from the phone launcher and check that it opens at full size.
+
+`CarouselLayoutTest` checks order, wrapping, side positions, and swipe direction without a device.
+
 Use a disposable Android phone with Wi-Fi. Disable desktop mode and freeform windows. Install the release APK and use its own notification to pair with Android wireless debugging. Check the selected size at the default and after moving each slider. Choose installed apps from the smaller app list with direct taps and with the phone touchpad.
 
 ## Update from Small Screen

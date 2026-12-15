@@ -40,6 +40,7 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
     private View touchGuard;
     private WindowTools tools;
     private PhoneBatteryBadge battery;
+    private GamingCrosshair crosshair;
     private boolean reconnecting;
     private LocalAdbPorts wakeConnection;
 
@@ -53,6 +54,40 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
                 && !stage.returningToPhone() && !CurveService.waitingForConsent();
         if (tools != null) tools.bind(show && shade == null ? stage : null);
         if (battery != null) battery.bind(show ? stage : null);
+        boolean showCrosshair = show && displayId > 0 && GamingCrosshair.enabled(this);
+        updateCrosshair(showCrosshair && !CurveService.showingCurve(stage));
+        CurveService.updateCrosshair(show ? stage : null, showCrosshair);
+    }
+
+    private void updateCrosshair(boolean show) {
+        WindowManager windows = getSystemService(WindowManager.class);
+        if (!show) {
+            if (crosshair != null) {
+                try { windows.removeViewImmediate(crosshair); }
+                catch (IllegalArgumentException alreadyRemoved) {}
+                finally { crosshair = null; }
+            }
+            return;
+        }
+        if (crosshair != null) {
+            crosshair.applySaved();
+            WindowManager.LayoutParams params = (WindowManager.LayoutParams) crosshair.getLayoutParams();
+            int left = params.x, top = params.y;
+            crosshair.placeOverlay(windows, params);
+            if (left != params.x || top != params.y) windows.updateViewLayout(crosshair, params);
+            return;
+        }
+        GamingCrosshair mark = new GamingCrosshair(this);
+        try {
+            windows.addView(mark, mark.overlayParams(windows));
+            crosshair = mark;
+        } catch (WindowManager.BadTokenException unavailable) {
+            android.util.Log.w("GlassesDesk", "Could not show the crosshair", unavailable);
+        }
+    }
+
+    static void crosshairSettingsChanged() {
+        if (service != null) service.updateTools();
     }
 
     static void curveRequestChanged() {
@@ -78,6 +113,14 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
     static void hideWindowTools() {
         if (service != null && service.tools != null) service.tools.hideBar();
     }
+
+    static void carouselChanged(MovieWindow owner) {
+        if (stage == owner && service != null && service.tools != null) service.tools.carouselChanged(owner);
+    }
+    static void roomFrameChanged(MovieWindow owner) {
+        if (stage == owner && service != null && service.tools != null) service.tools.roomFrameChanged(owner);
+    }
+
     private int displayId = -1;
     private final AccessibilityButtonController.AccessibilityButtonCallback shortcut =
             new AccessibilityButtonController.AccessibilityButtonCallback() {
@@ -188,8 +231,8 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
             }
         }
         if (found == displayId) return;
-        stopShade();
         displayId = found;
+        stopShade();
     }
 
     private void startShade() {
@@ -300,7 +343,10 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
     @Override public void onDisplayRemoved(int id) { refresh(); }
     @Override public void onDisplayChanged(int id) {
         refresh();
-        if (id == Display.DEFAULT_DISPLAY && battery != null) battery.reposition();
+        if (id == Display.DEFAULT_DISPLAY) {
+            if (battery != null) battery.reposition();
+            if (crosshair != null) updateTools();
+        }
     }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         if (stage == null || event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
@@ -317,6 +363,7 @@ public final class DarkPhoneService extends AccessibilityService implements Disp
     @Override public void onDestroy() {
         if (tools != null) { tools.clear(); tools = null; }
         if (battery != null) { battery.bind(null); battery = null; }
+        displayId = -1;
         stopShade();
         if (service == this) {
             getAccessibilityButtonController().unregisterAccessibilityButtonCallback(shortcut);

@@ -19,6 +19,7 @@ final class WindowTools {
     private static final long IDLE_MS = 4000;
     private final DarkPhoneService service;
     private final WindowManager wm;
+    private final CarouselControls carousel;
     private final Handler handler = new Handler(android.os.Looper.getMainLooper());
     private final Runnable hide = this::hideBar;
     private MovieWindow stage;
@@ -40,6 +41,7 @@ final class WindowTools {
     WindowTools(DarkPhoneService service) {
         this.service = service;
         wm = service.getSystemService(WindowManager.class);
+        carousel = new CarouselControls(service, wm, this);
     }
 
     void bind(MovieWindow owner) {
@@ -58,9 +60,10 @@ final class WindowTools {
         wm.addView(sensor, p);
         listener = sensor;
         stage = owner;
+        carousel.show(owner);
     }
 
-    private WindowManager.LayoutParams params(int w, int h) {
+    WindowManager.LayoutParams params(int w, int h) {
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, h,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
@@ -73,6 +76,7 @@ final class WindowTools {
 
     private void touch() {
         MovieWindow owner = stage;
+        if (owner != null && owner.carouselActive()) return;
         if (editor != null || drawer != null) return;
         if (owner == null || (!owner.openingWindow() && !owner.hasViewingWindows())) { hideBar(); return; }
         pendingOpenTouch = owner.openingWindow();
@@ -85,6 +89,7 @@ final class WindowTools {
 
     void touchPane(ViewingWindow item) {
         if (editor != null || drawer != null || stage == null) return;
+        if (stage.carouselActive() && (!stage.workspacePinned() || stage.movingWorkspace())) return;
         touched = SystemClock.uptimeMillis();
         paneTouched = true;
         touchCount++;
@@ -108,7 +113,8 @@ final class WindowTools {
         reading = true;
         Bridge.focusedTask(owner, item -> {
             reading = false;
-            if (owner != stage || !owner.hasViewingWindows() || dragging || pressingBar || editor != null || drawer != null) return;
+            if (owner != stage || !owner.hasViewingWindows() || owner.carouselActive()
+                    || dragging || pressingBar || editor != null || drawer != null) return;
             if (count != touchCount) {
                 if (!paneTouched) readFocus(owner);
                 return;
@@ -141,6 +147,9 @@ final class WindowTools {
 
     private void show(ViewingWindow item) {
         hideBar();
+        boolean pinned = stage.workspacePinned();
+        Rect shown = pinned ? pinnedBounds(item) : item.bounds;
+        if (shown == null) return;
         target = item;
         dragBox.set(item.bounds);
         bar = new LinearLayout(service) {
@@ -163,8 +172,8 @@ final class WindowTools {
         };
         bar.setGravity(Gravity.CENTER);
         bar.setBackgroundResource(R.drawable.home_card);
-        View move = icon(bar, R.drawable.window_move, "Move / resize", false, () -> handler.post(this::openEditor));
-        move.setOnTouchListener((v,e) -> drag(e, v));
+        View move = icon(bar, R.drawable.window_move, "Move / resize", false, this::editWindow);
+        if (!pinned) move.setOnTouchListener((v,e) -> drag(e, v));
         icon(bar, R.drawable.window_add, "Add app", false, () -> afterMove(() -> openDrawer(item)));
         icon(bar, R.drawable.window_hide, "Hide", false, () -> action(false));
         icon(bar, R.drawable.window_close, "Close", false, () -> action(true));
@@ -178,9 +187,27 @@ final class WindowTools {
                     android.widget.Toast.makeText(service, "Tap the app first, then tap Back.", 0).show();
             });
         });
+        if (stage.canStartCarousel())
+            icon(bar, R.drawable.window_carousel, "Switch windows", false, () -> {
+                MovieWindow owner = stage;
+                afterMove(() -> {
+                    if (owner.workspacePinned()) owner.unpinWorkspace();
+                    else owner.startCarousel(item);
+                });
+            });
+        if (pinned || stage.canPinFrom(item))
+            icon(bar, R.drawable.window_pin, pinned ? "Return to original window layout" : "Pin open windows",
+                    pinned, () -> {
+                MovieWindow owner = stage;
+                afterMove(() -> {
+                    if (owner.workspacePinned()) owner.endCarousel();
+                    else owner.pinFrom(item);
+                });
+            });
         layout = params(1, dp(42));
         layout.setTitle(CurveScene.CONTROLS_TITLE);
-        place(item.bounds);
+        if (pinned) placePinned(shown);
+        else place(shown);
         wm.addView(bar, layout);
         LinearLayout toolbar = bar;
         toolbar.getViewTreeObserver().addOnPreDrawListener(() -> {
@@ -192,7 +219,23 @@ final class WindowTools {
             }
             return true;
         });
-        startMotion();
+        if (!pinned) startMotion();
+    }
+
+    private void editWindow() {
+        MovieWindow owner = stage;
+        ViewingWindow item = target;
+        if (!owner.workspacePinned()) {
+            handler.post(this::openEditor);
+            return;
+        }
+        afterMove(() -> owner.endCarousel(item, () -> {
+            if (stage != owner || target != null || drawer != null || owner.carouselActive()
+                    || owner.windowById(item.id) != item || item.minimized) return;
+            target = item;
+            dragBox.set(item.bounds);
+            openEditor();
+        }));
     }
 
     private void openDrawer(ViewingWindow previous) {
@@ -202,10 +245,11 @@ final class WindowTools {
         drawer.setBackgroundColor(android.graphics.Color.BLACK);
         AppPicker apps = new AppPicker(owner, component -> {
             closeDrawer();
-            owner.selectFromDrawer(component, previous);
+            if (component.getPackageName().equals(previous.pkg)) owner.selectFromDrawer(component, previous);
+            else owner.endCarousel(previous, () -> owner.selectFromDrawer(component, previous));
         }, () -> {
             closeDrawer();
-            owner.drawerSizes();
+            owner.endCarousel(previous, owner::drawerSizes);
         });
         apps.updateHidden(owner.hiddenApps());
         Rect box = owner.defaultWindow();
@@ -232,7 +276,8 @@ final class WindowTools {
     private void action(boolean close) {
         MovieWindow owner = stage;
         ViewingWindow item = target;
-        if (item != null && owner != null) afterMove(() -> owner.dismissWindow(item, close));
+        if (item != null && owner != null) afterMove(() ->
+                owner.endCarousel(item, () -> owner.dismissWindow(item, close)));
     }
 
     private void afterMove(Runnable action) {
@@ -294,6 +339,40 @@ final class WindowTools {
         layout.x = left + (visibleWidth - layout.width) / 2;
         CurveService.controlsChanged(stage,new CurveScene.Pane(layout.x,layout.y,
                 layout.x+layout.width,layout.y+layout.height,0));
+    }
+
+    private Rect pinnedBounds(ViewingWindow item) {
+        Rect bounds = new Rect();
+        if (item.pane == null || item.pane.getAlpha() == 0f || !item.pane.getGlobalVisibleRect(bounds)) return null;
+        int[] rootLocation = new int[2];
+        item.pane.getRootView().getLocationOnScreen(rootLocation);
+        bounds.offset(rootLocation[0], rootLocation[1]);
+        return bounds;
+    }
+
+    private void placePinned(Rect box) {
+        int[] origin = stage.screenOrigin();
+        layout.width = Math.min(stage.canvasWidth(), dp(408));
+        layout.x = Math.max(origin[0],
+                Math.min(origin[0] + stage.canvasWidth() - layout.width, box.centerX() - layout.width / 2));
+        layout.y = Math.max(origin[1], box.top - layout.height);
+    }
+
+    void roomFrameChanged(MovieWindow owner) {
+        if (stage != owner || bar == null || target == null || pressingBar || !owner.workspacePinned()) return;
+        Rect box = pinnedBounds(target);
+        if (box == null) {
+            hideBar();
+            return;
+        }
+        int x = layout.x, y = layout.y;
+        placePinned(box);
+        if (Math.abs(x - layout.x) >= dp(6) || Math.abs(y - layout.y) >= dp(6)) {
+            wm.updateViewLayout(bar, layout);
+        } else {
+            layout.x = x;
+            layout.y = y;
+        }
     }
 
     private WindowShape shape() {
@@ -544,6 +623,12 @@ final class WindowTools {
 
     void hideFor(ViewingWindow item) { if (item == target) hideBar(); }
 
+    void carouselChanged(MovieWindow owner) {
+        if (stage != owner) return;
+        if (owner.carouselActive() && bar != null) hideBar();
+        carousel.show(owner);
+    }
+
     void hideBar() {
         if (handler.hasCallbacks(applyText)) {
             handler.removeCallbacks(applyText);
@@ -567,6 +652,7 @@ final class WindowTools {
     }
 
     void clear() {
+        carousel.clear();
         closeDrawer();
         hideBar();
         remove(listener);

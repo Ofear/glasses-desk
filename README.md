@@ -45,6 +45,10 @@ Swipe the icons left or right to change page. The left menu has All apps, Recent
 
 On the Glasses Desk home page, tap **Phone battery**. Turn on **Show phone battery** and set **Opacity** to choose how clear it looks. Tap or drag in the preview to move the percent. You can also use **Left to right** and **Top to bottom**. Tap **Done** to save. **Reset position** puts it back in the top right. The percent is red up to 15%, orange up to 30%, yellow up to 50% and green above 50%. The choice is off at first.
 
+## Gaming crosshair
+
+On the Glasses Desk home page, open **Gaming**. Turn on **Show crosshair**, choose a dot, cross or circle, then pick its color and size. Drag the mark in the preview to move it. Tap **Reset to center** to put it back. Tap **Done** to save. The mark starts in the center and appears at the saved spot during a glasses session and lets taps pass through. It uses the same Android window controls as the phone battery mark.
+
 ## Curve a window
 
 Connect the glasses and turn DeX off. On Android 13 or later, tap a window, then **Move / resize**. Tap one of the three screen icons at the bottom. From left to right they are **Curve left**, **Flat** and **Curve right**. Purple shows the saved choice. Hold an icon to read its name. The two split-screen icons at the top place the window on the left or right half. Each app saves its own choice. If Android asks to share the phone screen, follow the prompt. The window controls hide while you answer. On the phone, choose **Entire screen** and tap **Start**. The picture goes straight to the connected glasses. Glasses Desk does not record or upload it.

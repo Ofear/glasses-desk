@@ -41,6 +41,7 @@ final class PhoneBatteryBadge {
     private MovieWindow owner;
     private TextView badge;
     private int level = -1;
+    private boolean charging;
     private final BroadcastReceiver changes = new BroadcastReceiver() {
         @Override public void onReceive(Context context,Intent intent) { update(intent); }
     };
@@ -54,7 +55,7 @@ final class PhoneBatteryBadge {
         if (stage != null && !Session.prefs(stage).getBoolean(ENABLED,false)) stage = null;
         if (stage == owner) {
             reposition();
-            if (badge != null && level >= 0) draw(badge,level,opacity(owner));
+            if (badge != null && level >= 0) draw(badge,level,opacity(owner),charging);
             return;
         }
         if (owner != null) {
@@ -67,6 +68,7 @@ final class PhoneBatteryBadge {
             owner = null;
             badge = null;
             level = -1;
+            charging = false;
         }
         if (stage == null) return;
         owner = stage;
@@ -131,7 +133,8 @@ final class PhoneBatteryBadge {
         int scale = status.getIntExtra(BatteryManager.EXTRA_SCALE,0);
         if (reading < 0 || scale <= 0) return;
         level = Math.min(100,Math.round(100f * reading / scale));
-        draw(badge,level,opacity(owner));
+        charging = isCharging(status);
+        draw(badge,level,opacity(owner),charging);
     }
 
     static void settings(Activity activity) {
@@ -186,12 +189,15 @@ final class PhoneBatteryBadge {
                 view.getParent().requestDisallowInterceptTouchEvent(false);
             return true;
         });
-        int level = activity.getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        BatteryManager battery = activity.getSystemService(BatteryManager.class);
+        int level = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        boolean charging = isCharging(activity.registerReceiver(null,
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
         int example = level >= 0 && level <= 100 ? level : 75;
         Runnable refresh = () -> {
             int percent = slider.getProgress();
             clarity.setText("Opacity " + percent + "%");
-            draw(sample,example,percent);
+            draw(sample,example,percent,charging);
             sample.setTranslationX(BatteryBadgeStyle.offset(screen.getWidth(),sample.getWidth(),
                     inset,inset,horizontal.getProgress()));
             sample.setTranslationY(BatteryBadgeStyle.offset(screen.getHeight(),sample.getHeight(),
@@ -244,11 +250,20 @@ final class PhoneBatteryBadge {
         return view;
     }
 
-    private static void draw(TextView view,int level,int percent) {
+    private static void draw(TextView view,int level,int percent,boolean charging) {
         view.setText(level + "%");
-        view.setContentDescription("Phone battery " + level + "%");
-        view.setTextColor(ColorStateList.valueOf(BatteryBadgeStyle.color(level)));
+        view.setContentDescription("Phone battery " + level + "%" + (charging ? ", charging" : ""));
+        ColorStateList color = ColorStateList.valueOf(BatteryBadgeStyle.color(level));
+        view.setTextColor(color);
+        view.setCompoundDrawablePadding(dp(view.getContext(),2));
+        view.setCompoundDrawablesRelativeWithIntrinsicBounds(charging ? R.drawable.battery_charge : 0,0,0,0);
+        view.setCompoundDrawableTintList(color);
         view.setAlpha(percent / 100f);
+    }
+
+    private static boolean isCharging(Intent status) {
+        return status != null && status.getIntExtra(BatteryManager.EXTRA_STATUS,
+                BatteryManager.BATTERY_STATUS_UNKNOWN) == BatteryManager.BATTERY_STATUS_CHARGING;
     }
 
     private static int opacity(Context context) {

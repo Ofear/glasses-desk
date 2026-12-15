@@ -18,7 +18,8 @@ public final class WindowDisplay extends Binder {
     static final int RESIZE = FIRST_CALL_TRANSACTION,
             TOUCH = RESIZE + 1,
             BACK = TOUCH + 1,
-            RETURN = BACK + 1;
+            RETURN = BACK + 1,
+            FOCUS = RETURN + 1;
     private final CountDownLatch stop = new CountDownLatch(1);
     private final Context context;
     private final int user;
@@ -95,10 +96,11 @@ public final class WindowDisplay extends Binder {
         uid = spec.getInt("uid");
         task = spec.getInt("task");
         int picker = spec.getInt("picker");
+        boolean carousel = spec.getBoolean("carousel");
         original = spec.getParcelable("frame");
         if (pkg == null
                 || original == null
-                || !tasks.selected(pkg, uid, task, picker)
+                || !canMove(picker, carousel)
                 || !canShow(0, task)) return;
         Surface surface = spec.getParcelable("surface");
         IBinder owner = spec.getBinder("owner");
@@ -126,7 +128,8 @@ public final class WindowDisplay extends Binder {
             displayId = display.getDisplay().getDisplayId();
             Bundle check = new Bundle();
             check.putInt("display", displayId);
-            if (call("content.allowed", check) == null || !tasks.selected(pkg, uid, task, picker))
+            if (call("content.allowed", check) == null || !canMove(picker, carousel)
+                    || (carousel && !canShow(0, task)))
                 return;
             Class<?> service = Class.forName("android.os.ServiceManager");
             Object token = service.getMethod("getService", String.class).invoke(null, "input");
@@ -204,6 +207,10 @@ public final class WindowDisplay extends Binder {
         WindowProtection.State state = WindowProtection.current().state(display, window);
         if (state == WindowProtection.State.PROTECTED) call("content.protected", null);
         return state == WindowProtection.State.CLEAR;
+    }
+
+    private boolean canMove(int picker, boolean carousel) throws Exception {
+        return carousel ? tasks.visibleCarouselWindow(pkg, uid, task, picker) : tasks.selected(pkg, uid, task, picker);
     }
 
     private static boolean validSize(int w, int h, int dpi) {
@@ -288,6 +295,13 @@ public final class WindowDisplay extends Binder {
                     break;
                 case BACK:
                     back();
+                    break;
+                case FOCUS:
+                    try {
+                        tasks.focusDisplayTask(pkg, uid, task, displayId);
+                    } catch (Exception unavailable) {
+                        android.util.Log.i("SmallScreen", "Android kept focus on its current display.");
+                    }
                     break;
                 case RETURN:
                     original = Rect.CREATOR.createFromParcel(data);

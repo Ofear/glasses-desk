@@ -35,6 +35,12 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
     private final Rect browserReference;
     private int curve;
     private boolean ownCurve;
+    private boolean carouselOnly;
+    private Rect presentedFrame;
+    private int presentedTurn;
+    private float presentedAlpha;
+    private boolean presenting;
+    private boolean forwardingTouch;
     private Runnable afterReturn;
     private java.util.function.IntConsumer hostRefused;
     private final Runnable settleSize = this::applyWindowSize;
@@ -85,6 +91,7 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
             result.putInt("uid", item.uid);
             result.putInt("task", item.id);
             result.putInt("picker", owner.getTaskId());
+            result.putBoolean("carousel", carouselOnly);
             result.putParcelable("frame", new Rect(item.bounds));
             int[] size = pixels;
             result.putInt("width", size[0]);
@@ -95,6 +102,8 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
         } else if ("content.gone".equals(method)) {
             guestGone = true;
         } else if ("content.allowed".equals(method) && extras != null) {
+            if (carouselOnly && (!owner.carouselActive() || !owner.stageVisible
+                    || !owner.carouselFrames().containsKey(item.id))) return null;
             Intent launch = owner.getPackageManager().getLaunchIntentForPackage(item.pkg);
             if (launch == null
                     || !owner.getSystemService(ActivityManager.class)
@@ -110,7 +119,7 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
                         ready = true;
                         hostRefused = null;
                         if (ChromeZoom.usesWindowSize(item.pkg,Build.VERSION.SDK_INT)) owner.updatePaneFocus();
-                        WindowLayout.whole(owner, item.pkg, true);
+                        if (!carouselOnly) WindowLayout.whole(owner, item.pkg, true);
                         resize();
                         if (curve != 0) curve(curve);
                         owner.revealNativeNeighbors(item);
@@ -133,6 +142,75 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
         setScaleY(box.height() / (float) layout.height);
         if (box.width() != layout.width || box.height() != layout.height)
             postDelayed(settleSize, 90);
+    }
+
+    void carouselOnly() { carouselOnly = true; }
+    boolean isCarouselOnly() { return carouselOnly; }
+
+    boolean isReady() { return ready && !ended; }
+
+    private boolean trackingRoom;
+
+    void present(Rect slot, int side, boolean animate) {
+        present(slot, CarouselLayout.turn(side), side == CarouselLayout.CENTER ? 1f : .82f, animate, false);
+    }
+
+    void presentPinned(Rect slot, int turn) {
+        present(slot, turn, 1f, false, true);
+    }
+
+    private void present(Rect slot, int turn, float opacity, boolean animate, boolean tracking) {
+        int[] origin = owner.screenOrigin();
+        android.view.ViewGroup.LayoutParams layout = getLayoutParams();
+        if (layout == null || layout.width < 1 || layout.height < 1) return;
+        boolean trackingFrame = tracking && trackingRoom;
+        if (presenting && tracking == trackingRoom && presentedTurn == turn && presentedAlpha == opacity
+                && java.util.Objects.equals(presentedFrame, slot)) return;
+        presenting = true;
+        trackingRoom = tracking;
+        presentedFrame = slot == null ? null : new Rect(slot);
+        presentedTurn = turn;
+        presentedAlpha = opacity;
+        if (!trackingFrame) {
+            animate().cancel();
+            removeCallbacks(settleSize);
+            if (Build.VERSION.SDK_INT >= 33) setRenderEffect(null);
+        }
+        if (slot == null) {
+            if (animate) animate().alpha(0f).setDuration(160).start();
+            else setAlpha(0f);
+            return;
+        }
+        float scale = Math.min(slot.width() / (float)layout.width, slot.height() / (float)layout.height);
+        setPivotX(layout.width / 2f);
+        setPivotY(layout.height / 2f);
+        setCameraDistance(layout.width * 3.6f * getResources().getDisplayMetrics().density);
+        float x = slot.exactCenterX() - origin[0] - layout.width / 2f;
+        float y = slot.exactCenterY() - origin[1] - layout.height / 2f;
+        if (animate && getAlpha() > 0f) {
+            animate().translationX(x).translationY(y).scaleX(scale).scaleY(scale)
+                    .rotationY(turn).alpha(opacity).setDuration(390).start();
+        } else {
+            setTranslationX(x);
+            setTranslationY(y);
+            setScaleX(scale);
+            setScaleY(scale);
+            setRotationY(turn);
+            setAlpha(opacity);
+        }
+    }
+
+    void endPresentation() {
+        presentedFrame = null;
+        presenting = false;
+        trackingRoom = false;
+        animate().cancel();
+        setPivotX(0f);
+        setPivotY(0f);
+        setRotationY(0f);
+        setAlpha(1f);
+        place(item.bounds);
+        drawCurve();
     }
 
     private void applyWindowSize() {
@@ -166,7 +244,7 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
 
     private void drawCurve() {
         if (Build.VERSION.SDK_INT < 33 || getWidth() < 1 || getHeight() < 1) return;
-        if (curve == 0) {
+        if (curve == 0 || owner.carouselActive()) {
             setRenderEffect(null);
             return;
         }
@@ -237,18 +315,38 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
                 });
     }
 
+    private boolean draggingRoomWindow;
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        return forward(event);
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN && owner.movingWorkspace()) {
+            draggingRoomWindow = owner.dragRoomWindow(this, event);
+            return draggingRoomWindow;
+        }
+        if (draggingRoomWindow) {
+            owner.dragRoomWindow(this, event);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)
+                draggingRoomWindow = false;
+            return true;
+        }
+        boolean sent = forward(event, action != MotionEvent.ACTION_DOWN && forwardingTouch);
+        if (action == MotionEvent.ACTION_DOWN) forwardingTouch = sent;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) forwardingTouch = false;
+        return sent;
     }
 
     @Override
     public boolean onGenericMotionEvent(MotionEvent event) {
-        return event.isFromSource(InputDevice.SOURCE_CLASS_POINTER) && forward(event);
+        return !owner.movingWorkspace() && (!owner.workspacePinned() || getAlpha() != 0f)
+                && event.isFromSource(InputDevice.SOURCE_CLASS_POINTER) && forward(event, false);
     }
 
-    private boolean forward(MotionEvent event) {
+    private boolean forward(MotionEvent event, boolean continuingTouch) {
         if (ended || !owner.sessionActive() || item.minimized || !ready) return false;
+        if (owner.carouselActive() && !owner.workspacePinned() && !owner.carouselCenter(item)
+                && !continuingTouch) return false;
+        if (owner.workspacePinned() && getAlpha() == 0f && event.getActionMasked() == MotionEvent.ACTION_DOWN) return false;
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) owner.touchPane(this);
         int[] size = pixels;
         float sx = size[0] / (float) Math.max(1, getWidth());
@@ -261,7 +359,7 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
             points[i] = new MotionEvent.PointerCoords();
             event.getPointerProperties(i, properties[i]);
             event.getPointerCoords(i, points[i]);
-            if (curve != 0) {
+            if (curve != 0 && !owner.carouselActive()) {
                 int width = Math.max(1,getWidth()), height = Math.max(1,getHeight());
                 float x = points[i].x / width, y = points[i].y / height;
                 points[i].x = WindowCurve.sourceX(x,curve) * width;
@@ -298,6 +396,10 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
         command(WindowDisplay.BACK, null);
     }
 
+    void focusCarousel() {
+        if (ready) command(WindowDisplay.FOCUS, null);
+    }
+
     void end() {
         if (ended) return;
         ended = true;
@@ -330,6 +432,7 @@ final class ContentPane extends TextureView implements TextureView.SurfaceTextur
     void displayFinished() {
         disconnected();
         owner.hostedDisplayFinished();
+        owner.carouselHostFinished();
     }
 
     void disconnected() {

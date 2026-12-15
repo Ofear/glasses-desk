@@ -116,6 +116,23 @@ public final class TaskControl {
                 && focusedInput(pkg, uid, id) != null;
     }
 
+    boolean visibleCarouselWindow(String pkg, int uid, int id, int picker) throws Exception {
+        if (id <= 0 || id == picker) return false;
+        RunningTaskInfo target = targetFor("exists", pkg, uid, id, picker);
+        return target != null && info.getField("isVisible").getBoolean(target)
+                && (int)info.getMethod("getWindowingMode").invoke(target) == 6;
+    }
+
+    void focusDisplayTask(String pkg, int uid, int id, int display) throws Exception {
+        if (displayTask(pkg, uid, id, display) != null) focusTask(id);
+    }
+
+    private void focusTask(int id) throws Exception {
+        Object service = manager.getMethod("getService").invoke(null);
+        Class.forName("android.app.IActivityTaskManager").getMethod("setFocusedTask", int.class)
+                .invoke(service, id);
+    }
+
     private RunningTaskInfo displayTask(String pkg, int uid, int id, int display) throws Exception {
         for (RunningTaskInfo task : list())
             if (task.taskId == id && info.getField("displayId").getInt(task) == display && owned(task,pkg,uid)) return task;
@@ -205,6 +222,41 @@ public final class TaskControl {
         System.out.println(result);
     }
 
+    private void placeCarousel(String[] args, int picker, int focus) throws Exception {
+        if ((args.length - 5) % 7 != 0) return;
+        List<RunningTaskInfo> current = list();
+        boolean active = false;
+        for (RunningTaskInfo task : current) {
+            if (task.taskId == picker && phone(task) && task.topActivity != null
+                    && MovieWindow.class.getName().equals(task.topActivity.getClassName())
+                    && "org.smallview.ray".equals(task.topActivity.getPackageName())
+                    && info.getField("isVisible").getBoolean(task)) active = true;
+        }
+        if (!active) return;
+        Object edit = changes.getConstructor().newInstance();
+        boolean foundFocus = false;
+        for (int i = 5; i < args.length; i += 7) {
+            int id = Integer.parseInt(args[i]);
+            String pkg = args[i+1];
+            int uid = Integer.parseInt(args[i+2]);
+            Rect box = new Rect(Integer.parseInt(args[i+3]), Integer.parseInt(args[i+4]),
+                    Integer.parseInt(args[i+5]), Integer.parseInt(args[i+6]));
+            if (box.left < 0 || box.top < 0 || box.right > 16384 || box.bottom > 16384 || id == picker) return;
+            for (RunningTaskInfo task : current) {
+                if (task.taskId != id || !phone(task) || !owned(task, pkg, uid)
+                        || (int)info.getMethod("getWindowingMode").invoke(task) != 6) continue;
+                Object handle = info.getField("token").get(task);
+                if (!box.isEmpty()) changes.getMethod("setBounds", token, Rect.class).invoke(edit, handle, box);
+                changes.getMethod("reorder", token, boolean.class).invoke(edit, handle, !box.isEmpty());
+                foundFocus |= id == focus && !box.isEmpty();
+                break;
+            }
+        }
+        organizer.getMethod("applyTransaction", changes).invoke(organizer.getConstructor().newInstance(), edit);
+        if (foundFocus) focusTask(focus);
+        System.out.println("OK");
+    }
+
     private void restoreSessionWindow(String pkg, int uid, int id, int picker) throws Exception {
         for (RunningTaskInfo task : list()) {
             if (task.taskId != picker || task.topActivity == null || !phone(task)
@@ -286,6 +338,7 @@ public final class TaskControl {
     private void run(String[] a) throws Exception {
         String op = a[0], pkg = a[2];
         int picker = Integer.parseInt(a[1]), uid = Integer.parseInt(a[3]), id = Integer.parseInt(a[4]);
+        if ("carousel".equals(op)) { placeCarousel(a, picker, id); return; }
         if ("freeformTasks".equals(op)) { reportFreeformTasks(pkg, uid, picker); return; }
         if ("gesture".equals(op) && a.length == 5) { gestures(pkg, uid, id, picker); return; }
         boolean fit = "fit".equals(op), move = "move".equals(op), probe = "focus".equals(op);
@@ -344,9 +397,7 @@ public final class TaskControl {
                                 .invoke(service, target.taskId);
                         if (!Boolean.TRUE.equals(removed)) return;
                     } else if ("raise".equals(op)) {
-                        Object service = manager.getMethod("getService").invoke(null);
-                        Class.forName("android.app.IActivityTaskManager").getMethod("setFocusedTask", int.class)
-                                .invoke(service, target.taskId);
+                        focusTask(target.taskId);
                     } else change(target, op, null);
                     System.out.println("OK");
                     return;
